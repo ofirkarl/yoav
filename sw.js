@@ -1,7 +1,7 @@
 // יואב · מצלמה — service worker: keeps the app shell available offline.
 // Uploads are never cached; the offline queue lives in IndexedDB (index.html).
-const CACHE = 'yoav-cam-v1';
-const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon.svg', './icon-512.png'];
+const CACHE = 'yoav-v2';
+const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon.svg', './icon-512.png', './ext.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
