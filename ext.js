@@ -281,16 +281,17 @@
   function keySheet() {
     if (document.getElementById('yvKey')) return;
     const d = document.createElement('div'); d.id = 'yvKey';
-    d.innerHTML = '<div class="yvk"><b>חסר מפתח קריאה</b><p>כדי שיואב יקרא סכום ומע״מ מהקבלות, צריך מפתח Gemini. יוצרים אותו ב-<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (בפרויקט yoav) ומדביקים כאן. הוא נשמר רק ב-Drive שלך.</p>' +
-      '<input id="yvKeyIn" dir="ltr" autocomplete="off" placeholder="AIza…" aria-label="מפתח Gemini"><div class="yvk-row"><button type="button" id="yvKeySave">שמור</button><button type="button" id="yvKeyLater">אחר כך</button></div><p id="yvKeyMsg"></p></div>';
+    d.innerHTML = '<div class="yvk"><b>חסר מפתח קריאה</b><p>כדי שיואב יקרא סכום ומע״מ מהקבלות, צריך מפתח Gemini. לוחצים על הכפתור, יוצרים מפתח בפרויקט yoav, מעתיקים ומדביקים כאן. המפתח נשמר רק ב-Drive שלך.</p>' +
+      '<a class="yvk-go" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">פתח את דף המפתחות של Gemini ↗</a>' +
+      '<input id="yvKeyIn" dir="ltr" autocomplete="off" placeholder="AQ.… או AIza…" aria-label="מפתח Gemini"><div class="yvk-row"><button type="button" id="yvKeySave">שמור</button><button type="button" id="yvKeyLater">אחר כך</button></div><p id="yvKeyMsg"></p></div>';
     const st = document.createElement('style');
     st.textContent = '#yvKey{position:fixed;left:0;right:0;bottom:0;z-index:9998;padding:16px 16px calc(16px + env(safe-area-inset-bottom));direction:rtl;font-family:Rubik,system-ui,sans-serif}#yvKey .yvk{max-width:480px;margin:0 auto;background:#124047;color:#F1F0E6;border-radius:24px;padding:20px;box-shadow:0 -10px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:12px}#yvKey p{margin:0;color:#A6BDB8;line-height:1.55;font-size:14px}#yvKey a{color:#FBC69A}#yvKey input{height:48px;border-radius:14px;border:1px solid rgba(241,240,230,.2);background:rgba(0,0,0,.2);color:#F1F0E6;padding:0 14px;font:15px monospace}' +
-      '#yvKey .yvk-row{display:flex;gap:8px}#yvKey button{flex:1;height:48px;border-radius:999px;border:0;font:600 16px Rubik,sans-serif}#yvKeySave{color:#2E1408;background:linear-gradient(180deg,#FBC69A,#F6B27A 55%,#E8935A)}#yvKeyLater{background:rgba(241,240,230,.1);color:#F1F0E6}';
+      '#yvKey .yvk-go{display:flex;align-items:center;justify-content:center;height:48px;border-radius:999px;border:1px solid #F6B27A;color:#FBC69A;text-decoration:none;font:600 16px Rubik,sans-serif}#yvKey .yvk-row{display:flex;gap:8px}#yvKey button{flex:1;height:48px;border-radius:999px;border:0;font:600 16px Rubik,sans-serif}#yvKeySave{color:#2E1408;background:linear-gradient(180deg,#FBC69A,#F6B27A 55%,#E8935A)}#yvKeyLater{background:rgba(241,240,230,.1);color:#F1F0E6}';
     document.head.appendChild(st); document.body.appendChild(d);
     d.querySelector('#yvKeyLater').onclick = () => { try { sessionStorage.setItem('yv:keylater', '1'); } catch (_) {} d.remove(); };
     d.querySelector('#yvKeySave').onclick = async () => {
       const k = d.querySelector('#yvKeyIn').value.trim(); const msg = d.querySelector('#yvKeyMsg');
-      if (!/^[A-Za-z0-9_\-]{30,}$/.test(k)) { msg.textContent = 'זה לא נראה כמו מפתח. העתק אותו שוב מ-AI Studio.'; return; }
+      if (!/^[A-Za-z0-9_.\-]{30,}$/.test(k)) { msg.textContent = 'זה לא נראה כמו מפתח. העתק אותו שוב מ-AI Studio.'; return; }
       msg.textContent = 'בודק את המפתח…';
       const t = await nativeFetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': k } }).catch(() => null);
       if (!t || !t.ok) { msg.textContent = 'Google לא קיבל את המפתח (' + (t ? t.status : 'אין חיבור') + '). בדוק ונסה שוב.'; return; }
