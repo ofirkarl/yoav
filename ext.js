@@ -24,7 +24,7 @@
       '<h1>יואב</h1><p id="yvgMsg">כדי לראות את המיילים, הקבלות והתיקייה ב-Drive, צריך להתחבר לחשבון Google.</p><button type="button" id="yvgBtn">התחבר עם Google</button></div>';
     const st = document.createElement('style');
     st.textContent = '#yvGate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:#0D2B30 radial-gradient(60% 40% at 15% 15%,rgba(246,178,122,.3),transparent 70%);color:#F1F0E6;font-family:Rubik,system-ui,sans-serif;direction:rtl}' +
-      '#yvGate .yvg-card{max-width:380px;width:100%;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}#yvGate h1{margin:0;font:600 40px Fredoka,Rubik,sans-serif}#yvGate p{margin:0;color:#A6BDB8;line-height:1.6}' +
+      '#yvGate .yvg-card{max-width:380px;width:100%;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}#yvGate h1{margin:0;color:#F1F0E6;font:600 40px Fredoka,Rubik,sans-serif}#yvGate p{margin:0;color:#A6BDB8;line-height:1.6}' +
       '#yvGate button{width:100%;height:56px;border:0;border-radius:999px;font:600 17px Rubik,sans-serif;color:#2E1408;background:linear-gradient(180deg,#FBC69A,#F6B27A 55%,#E8935A);box-shadow:0 14px 28px -12px rgba(232,147,90,.65)}';
     document.head.appendChild(st); document.body.appendChild(g);
     g.querySelector('#yvgBtn').onclick = signIn;
