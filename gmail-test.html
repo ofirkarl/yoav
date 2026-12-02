@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>יואב · בדיקת Gmail</title>
+<style>
+  body{margin:0;padding:24px 18px 48px;font-family:Rubik,system-ui,sans-serif;background:#FBF6EF;color:#124047;line-height:1.5}
+  h1{font-size:22px;margin:0 0 6px}
+  p{margin:0 0 18px;color:#3d6066}
+  a.t{display:flex;gap:12px;align-items:center;padding:16px;margin:0 0 12px;border-radius:14px;background:#fff;border:1.5px solid #F6B27A;color:#124047;text-decoration:none;font-size:17px}
+  a.t b{display:inline-grid;place-items:center;min-width:36px;height:36px;border-radius:50%;background:#F6B27A;color:#124047;font-size:18px}
+  #res{display:none;padding:14px 16px;margin:0 0 18px;border-radius:12px;background:#FDE3DE;border:1.5px solid #F27766;font-size:17px}
+</style>
+</head>
+<body>
+<h1>איזה כפתור פותח את אפליקציית Gmail?</h1>
+<p>לחץ על כל כפתור לפי הסדר. אם Gmail נפתח, חזור לכאן ונסה את הבא. בסוף כתוב לי את המספרים שפתחו את האפליקציה.</p>
+<div id="res"></div>
+<div id="list"></div>
+<script>
+const here=location.origin+location.pathname;
+const fb=n=>';S.browser_fallback_url='+encodeURIComponent(here+'?fail='+n)+';end';
+const T=[
+  ['intent://mail.google.com/mail/u/0/#Intent;scheme=https;package=com.google.android.gm'+fb(1),'קישור Gmail רגיל, מכוון לאפליקציה'],
+  ['intent://mail.google.com/#Intent;scheme=https;package=com.google.android.gm'+fb(2),'כתובת Gmail קצרה, מכוון לאפליקציה'],
+  ['intent://co#Intent;scheme=googlegmail;package=com.google.android.gm'+fb(3),'קיצור פנימי של Gmail'],
+  ['intent:#Intent;action=android.intent.action.VIEW;package=com.google.android.gm'+fb(4),'פתיחה לפי שם האפליקציה בלבד'],
+  ['https://mail.google.com/mail/u/0/','קישור רגיל, בלי הכוונה'],
+  ['mailto:','מייל חדש (ייפתח מסך כתיבה)']
+];
+document.getElementById('list').innerHTML=T.map((t,i)=>'<a class="t" href="'+t[0].replace(/"/g,'&quot;')+'"><b>'+(i+1)+'</b><span>'+t[1]+'</span></a>').join('');
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="intent:"]');if(a){e.preventDefault();location.href=a.getAttribute('href');}},true);
+const f=new URLSearchParams(location.search).get('fail');
+if(f){const r=document.getElementById('res');r.style.display='block';r.textContent='כפתור '+f+' לא פתח את האפליקציה. נסה את הבא.';}
+</script>
+</body>
+</html>
