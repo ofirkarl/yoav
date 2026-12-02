@@ -463,16 +463,118 @@ h1.brand .mark{width:30px;height:30px}
 .xsubs small{opacity:.8}
 
 .mail .open-doc{display:block;width:100%;background:none;border:0;padding:0;text-align:start;font:inherit;color:var(--ink);font-weight:600;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+
+/* ===== checklist-first layout ===== */
+#app{gap:14px}
+.top .topline{gap:12px}
+.top .period{gap:4px;flex:none}
+.top .period .name{flex:none;font-family:var(--body);font-size:15px;font-weight:500;line-height:1.15;color:var(--ink);text-align:center;min-width:104px}
+.top .period .name small{font-size:12px;margin-top:2px;color:var(--muted)}
+.top .period .icon-btn{width:36px;height:36px;font-size:16px}
+.pg-head{flex-direction:row;align-items:baseline;justify-content:space-between;padding:6px 4px 2px}
+.pg-title{margin:0;font-family:var(--body);font-weight:600;font-size:24px;color:var(--ink)}
+.pg-per{font-size:14px;color:var(--muted)}
+/* hero */
+.hm-hero{padding:18px 18px 16px;display:block}
+.hm-hero>*{width:100%;box-sizing:border-box}
+.hm-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.hm-hero .h-t{font:600 18px var(--body);color:#2E1408}
+.hm-hero .small{font-size:14px;margin-top:2px}
+.hm-days{text-align:center;line-height:1;color:#2E1408;flex:none}
+.hm-days b{display:block;font:600 46px var(--display)}
+.hm-days span{font-size:13px;color:rgba(46,20,8,.72)}
+.seg{display:flex;gap:4px;margin:16px 0 8px}
+.seg i{flex:1;height:8px;border-radius:99px;background:rgba(46,20,8,.14)}
+.seg i.on{background:var(--deep)}
+.hm-count{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;color:rgba(46,20,8,.82)}
+.hm-count b{font-weight:600;color:#2E1408}
+.hm-hero .send-btn,.hm-hero .row-btns{margin-top:14px}
+/* section heading outside cards */
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;margin:10px 6px -4px}
+.sec-h h2{margin:0;font:600 18px var(--body)}
+.sec-h>span{font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+/* checklist */
+.ck-list{background:var(--surface);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:2px 0;overflow:hidden}
+.ck-row{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:12px 14px;border:0;background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.ck-row+.ck-row{border-top:1px solid var(--line)}
+.ck-row:active{background:var(--accent-soft)}
+.ck-st{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none}
+.ck-st svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ck-st.ok{background:var(--ok-soft);color:var(--ok)}
+.ck-st.half{background:var(--ok-soft);color:var(--ok)}
+.ck-st.half svg{stroke-width:2}
+.ck-st.wait,.ck-st.skip{background:var(--line);color:var(--muted)}
+.ck-st.bad{background:var(--bad-soft);color:var(--bad)}
+.ck-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ck-txt b{font-weight:500;font-size:16px;display:flex;align-items:center;gap:8px}
+.ck-txt small{font-size:13px;color:var(--muted);line-height:1.35}
+.ck-txt small.bad{color:var(--bad)}
+.pips{display:inline-flex;gap:3px}
+.pips i{width:7px;height:7px;border-radius:50%;background:var(--line);box-shadow:inset 0 0 0 1px var(--line)}
+.pips i.on{background:var(--ok);box-shadow:none}
+.ck-add{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface-solid);color:var(--accent);display:grid;place-items:center;flex:none}
+.ck-add svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.ck-th{display:flex;flex:none;padding-inline-start:10px}
+.ck-th i{width:30px;height:38px;border-radius:6px;border:2px solid var(--surface-solid);background:linear-gradient(#fff,#efe9dc);box-shadow:0 2px 5px rgba(16,53,58,.18);margin-inline-start:-10px;overflow:hidden;position:relative}
+.ck-th i img{width:100%;height:100%;object-fit:cover;display:block}
+.ck-th i:empty::after{content:"";position:absolute;inset:8px 5px auto;height:2px;background:rgba(16,53,58,.2);box-shadow:0 5px 0 rgba(16,53,58,.14),0 10px 0 rgba(16,53,58,.1)}
+/* inbox strip */
+.inbox-strip{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:20px;border:1.5px dashed rgba(168,82,31,.35);background:var(--surface);color:var(--ink);font:inherit;text-align:start;cursor:pointer;margin-top:4px}
+.inbox-strip .ib-n{width:36px;height:36px;border-radius:12px;background:var(--vat-soft);color:var(--vat);display:grid;place-items:center;font:600 16px var(--display);flex:none}
+.inbox-strip>span:nth-child(2){flex:1;display:flex;flex-direction:column}
+.inbox-strip b{font-weight:500}
+.inbox-strip small{font-size:13px;color:var(--muted)}
+.inbox-strip .ib-go{font-size:14px;font-weight:500;color:var(--accent)}
+.hm-foot{text-align:center;padding:0 12px}
+/* vendor sheet */
+#modal .box.vsheet{gap:14px;max-height:88vh;overflow:auto}
+.vs-line{display:flex;align-items:center;gap:10px;font-size:15px}
+.vs-line.bad{color:var(--bad)}
+.vs-line .ck-st{width:32px;height:32px}
+.vs-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}
+.vs-opt{display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 8px 12px;border-radius:20px;border:0;background:var(--bg);color:var(--ink);font:500 14px var(--body);cursor:pointer}
+.vs-opt .ic{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:var(--line);color:var(--ink)}
+.vs-opt.pri .ic{background:linear-gradient(180deg,#FBC69A,#E8935A);color:#2E1408}
+.vs-opt:active{transform:scale(.96)}
+.vs-docs{display:flex;flex-direction:column;gap:8px}
+.vs-skip{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+/* receipts */
+.soft-note .btn{white-space:nowrap;flex:none}
+.soft-note{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted);background:var(--line);border-radius:14px;padding:10px 12px}
+.scan-line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+/* summary */
+.sm-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sm-tile{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:14px 16px;box-shadow:var(--shadow)}
+.sm-tile small{font-size:13px;color:var(--muted)}
+.sm-tile b{display:block;font:600 24px var(--display);margin-top:4px}
+.sm-tile.vat{grid-column:1/-1;background:var(--vat-soft);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sm-tile.vat b{color:var(--vat);font-size:34px}
+.sm-tile .sm-note{max-width:150px;text-align:end;line-height:1.4}
+.bytype .bt{align-items:center}
+.bt-l{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.bt-bar{display:block;height:6px;border-radius:9px;background:var(--act1)}
+.bt-r{text-align:end;display:flex;flex-direction:column}
+.bt-r small{color:var(--vat);font-size:12.5px}
+.send-card{display:flex;flex-direction:column;gap:8px}
+.send-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+.send-card .send-btn{background:var(--deep);color:#F1F0E6;box-shadow:0 10px 20px -10px rgba(13,43,48,.7)}
+.send-hint{text-align:center}
+.set-list .line{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+/* tab bar active */
+.tabbar button.on{color:var(--ink)}
+.tabbar button.on svg{stroke:var(--accent)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .send-card .send-btn{background:linear-gradient(180deg,#FBC69A,#F6B27A 55%,#E8935A);color:#2E1408}:root:not([data-theme="light"]) .ck-th i{border-color:var(--surface-solid)}}
+:root[data-theme="dark"] .send-card .send-btn{background:linear-gradient(180deg,#FBC69A,#F6B27A 55%,#E8935A);color:#2E1408}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <nav class="tabbar" aria-label="ניווט ראשי">
-<button data-act="navtop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>תיק</span></button>
-<button data-act="navrc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 11h6M9 15h4"/></svg><span>קבלות</span></button>
+<button data-act="tab" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>תיק</span></button>
+<button data-act="tab" data-tab="rc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 11h6M9 15h4"/></svg><span>קבלות</span></button>
 <button class="cam" data-act="shootstart" aria-label="צלם קבלה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7.5 6.5h-3A2.5 2.5 0 0 0 2 9v9a2.5 2.5 0 0 0 2.5 2.5h15A2.5 2.5 0 0 0 22 18V9a2.5 2.5 0 0 0-2.5-2.5h-3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
-<button data-act="navsum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><span>סיכום</span></button>
-<button data-act="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>הגדרות</span></button>
+<button data-act="tab" data-tab="sum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><span>סיכום</span></button>
+<button data-act="tab" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>הגדרות</span></button>
 </nav>
 <div id="splash" hidden><div class="sp-in">
 <div class="sp-brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect class="m-back" x="20" y="6" width="34" height="44" rx="7" fill="#F27766" transform="rotate(8 37 28)"></rect><path class="m-doc" d="M15 12 H35 L47 24 V53 Q47 58 42 58 H15 Q10 58 10 53 V17 Q10 12 15 12 Z" fill="var(--ink)"></path><path d="M35 12 V20 Q35 24 39 24 H47 Z" fill="#F6B27A"></path><path class="m-chk" d="M18 36 L24 42 L36 30" fill="none" stroke="var(--bg)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>יואב</span></div>
@@ -504,7 +606,7 @@ const S={
   ready:false, caps:{mcp:null,db:null,assets:null,downloads:null,sample:null},
   settings:{accountant:'',vendors:DEFAULT_VENDORS.map(v=>({...v})),autoSenders:[],hidden:[],annual:[],driveRoot:''},
   p:defaultPeriod(new Date()), P:emptyPeriod(),
-  busy:{}, msg:{}, shootCat:'other', show:{}, lock:{}
+  busy:{}, msg:{}, shootCat:'other', show:{}, lock:{}, tab:'home', vsheet:null
 };
 
 /* ---------- period helpers ---------- */
@@ -1661,7 +1763,7 @@ function ask(text,okLabel){
 }
 
 /* ---------- collapsible sections ---------- */
-const FOLD_DEFAULT={files:true,fixed:false,extra:true,yearly:true,photos:true,breakdown:false,settings:true};
+const FOLD_DEFAULT={alldocs:true,files:true,fixed:false,extra:true,yearly:true,photos:true,breakdown:false,settings:true};
 let FOLD={};try{FOLD=JSON.parse(localStorage.getItem('acct:fold')||'{}')||{};}catch(_){FOLD={};}
 function isFolded(k){return (k in FOLD)?!!FOLD[k]:!!FOLD_DEFAULT[k];}
 function secOpen(k,title,sub,extraAttr){
@@ -1699,6 +1801,8 @@ function groupRows(list){
 const ICON={
   mark:'<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect class="m-back" x="20" y="6" width="34" height="44" rx="7" fill="#F27766" transform="rotate(8 37 28)"></rect><path class="m-doc" d="M15 12 H35 L47 24 V53 Q47 58 42 58 H15 Q10 58 10 53 V17 Q10 12 15 12 Z" fill="var(--ink)"></path><path d="M35 12 V20 Q35 24 39 24 H47 Z" fill="#F6B27A"></path><path class="m-chk" d="M18 36 L24 42 L36 30" fill="none" stroke="var(--bg)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></svg>',
   gear:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  mail:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+  send:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4L4 11l6 3 3 6z"/><path d="M10 14l4-4"/></svg>',
   pen:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
   up:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>',
   cam:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7.5 6.5H4.5A2.5 2.5 0 0 0 2 9v9a2.5 2.5 0 0 0 2.5 2.5h15A2.5 2.5 0 0 0 22 18V9a2.5 2.5 0 0 0-2.5-2.5h-3z"/><circle cx="12" cy="13" r="3.6"/><circle cx="18" cy="9.5" r=".6" fill="currentColor"/></svg>'
@@ -1829,163 +1933,202 @@ function closeTopModal(){
     if(NAV.skip>0){NAV.skip--;return;}
     if(NAV.modalStep){NAV.modalStep=false;closeTopModal();return;}
     const sp=$('splash');if(sp&&!sp.hidden){navPush('splash');return;}
+    if(S.tab&&S.tab!=='home'){S.tab='home';render();window.scrollTo(0,0);return;}
     const st=ev.state;const want=(st&&st.p)||NAV.base;
     if(want&&want!==pid(S.p)){const [y,m1]=want.split('-').map(Number);S.p={y,m1};S.msg={};S.collected=null;S.P=emptyPeriod();await loadPeriod();verifyDrive();}
   });
 })();
-function render(){
-  const p=S.p,P=S.P,vs=vendors();
-  const states=vs.map(v=>vendorState(v));const done=states.filter(s=>s.done).length;
-  const inc=includedMails();const pending=inc.filter(e=>!P.forwarded[e.id]).length;
+/* ---------- checklist-first layout: one screen per tab ---------- */
+const TABS=['home','rc','sum','set'];
+function monthEnd(y,m){return new Date(y,m,0,23,59);}
+/* per-month view of a fixed item: which months have a document file in hand */
+function vendorView(v){
+  const st=vendorState(v),p=S.p,now=new Date();
+  const docs=S.P.emails.filter(e=>e.v===v.id&&isIncluded(e)&&!fromPhotos(e)&&mailHasDoc(e));
+  const shots=S.P.photos.filter(ph=>ph.cat===v.id);
+  const have=new Set();docs.forEach(e=>{if(e.m)have.add(e.m);});shots.forEach(ph=>{const m=photoMonth(ph);if(m)have.add(m);});
+  const months=[p.m1,p.m1+1];const GRACE=10*864e5;
+  const overdue=m=>{const y=p.y+(m>12?1:0),mm=m>12?m-12:m;return now-monthEnd(y,mm)>GRACE;};
+  let kind,line;
+  const sum=shots.reduce((a,ph)=>a+(typeof ph.amt==='number'&&(!ph.cur||ph.cur==='₪')?ph.amt:0),0)+docs.reduce((a,e)=>a+(typeof e.amt==='number'&&(!e.cur||e.cur==='₪')?e.amt:0),0);
+  if(st.flex){
+    kind=st.count?'ok':'wait';
+    line=st.count?st.count+(st.count===1?' קבלה':' קבלות')+(sum?' · '+money(Math.round(sum*100)/100,'₪'):''):'עוד אין קבלות בתקופה';
+  }else if(st.done){
+    kind='ok';line=st.need===2?'שני החודשים בידיים':'בידיים';
+    if(sum)line+=' · '+money(Math.round(sum*100)/100,'₪');
+  }else if(st.noFile){
+    kind='bad';line=v.id==='arnona'?'במייל יש רק קישור. צריך להוריד את הקובץ':'המייל הגיע בלי קובץ מצורף';
+  }else if(st.manual){
+    kind='skip';line='סומן: אין חשבון בתקופה הזו';
+  }else if(st.unchecked){
+    kind='wait';line='בודק אם יש קובץ במייל';
+  }else if(st.need===2){
+    const parts=months.map(m=>{const nm=HM[(m-1)%12];return have.has(m)?nm+' בידיים':overdue(m)?nm+' חסר':nm+' עוד לא הגיע';});
+    const late=months.some(m=>!have.has(m)&&overdue(m));
+    kind=late?'bad':st.count?'half':'wait';line=parts.join(' · ');
+  }else{
+    const last=months[1];kind=overdue(last)?'bad':'wait';
+    line=kind==='bad'?'חסר':(v.id==='morning'?'מגיע בסוף התקופה':'עוד לא הגיע');
+  }
+  return {v,st,kind,line,docs,shots};
+}
+const ST_ICON={
+  ok:'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',
+  half:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" stroke="none"/></svg>',
+  wait:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>',
+  bad:'<svg viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/></svg>',
+  skip:'<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>'
+};
+const PLUS='<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+function ckRow(w){
+  const {v,st,kind,line}=w;
+  const pips=(!st.flex&&st.need>1)?'<span class="pips" aria-hidden="true">'+Array.from({length:st.need},(_,i)=>'<i'+(i<Math.min(st.count,st.need)?' class="on"':'')+'></i>').join('')+'</span>':'';
+  const th=w.shots.slice(-3).map(ph=>'<i>'+(ph.kind==='pdf'?'':'<img loading="lazy" alt="" src="/_blob/'+esc(ph.id)+'">')+'</i>').join('')+(w.shots.length<3?w.docs.slice(0,3-w.shots.length).map(()=>'<i></i>').join(''):'');
+  const sr={ok:'יש מסמך',half:'חלקי',wait:'ממתין',bad:'חסר',skip:'אין חשבון'}[kind];
+  return '<button class="ck-row" data-act="vsheet" data-id="'+esc(v.id)+'" aria-label="'+esc(v.label+', '+sr+'. '+line)+'">'+
+    '<span class="ck-st '+kind+'" aria-hidden="true">'+ST_ICON[kind]+'</span>'+
+    '<span class="ck-txt"><b>'+esc(v.label)+pips+'</b><small class="'+(kind==='bad'?'bad':'')+'">'+esc(line)+'</small></span>'+
+    (kind==='ok'||kind==='half'?(th?'<span class="ck-th" aria-hidden="true">'+th+'</span>':''):kind==='skip'?'':'<span class="ck-add" aria-hidden="true">'+PLUS+'</span>')+'</button>';
+}
+function vendorSheetHtml(id){
+  const v=vendors().find(x=>x.id===id);if(!v)return '';
+  const w=vendorView(v),P=S.P;
+  const mails=P.emails.filter(e=>e.v===v.id);const inP=mails.filter(inPeriod),out=mails.filter(e=>!inPeriod(e));
+  const lastMail=inP.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+  let h='<div class="box sheet vsheet" data-vsheet="'+esc(v.id)+'"><div class="sheet-head"><b>'+esc(v.label)+'</b><button class="icon-btn fold" data-act="sheetclose" aria-label="סגור">✕</button></div>';
+  h+='<div class="vs-line '+w.kind+'"><span class="ck-st '+w.kind+'" aria-hidden="true">'+ST_ICON[w.kind]+'</span><span>'+esc(w.line)+'</span></div>';
+  if(w.kind!=='ok'||w.st.flex){
+    h+='<div class="vs-opts">'+
+      '<button class="vs-opt pri" data-act="shootfor" data-cat="'+esc(v.id)+'"><span class="ic">'+ICON.cam+'</span>צלם</button>'+
+      '<label class="vs-opt" for="fileInput" data-upcat="'+esc(v.id)+'"><span class="ic">'+ICON.up+'</span>העלה קובץ</label>'+
+      (lastMail?'<button class="vs-opt" data-act="openmail" data-id="'+esc(lastMail.id)+'"><span class="ic">'+ICON.mail+'</span>פתח במייל</button>':'')+
+    '</div>';
+  }
+  if(inP.length||w.shots.length){
+    h+='<div class="vs-docs"><div class="small muted">מה יש בתיק</div>';
+    inP.forEach(e=>h+=mailRow(e));
+    w.shots.forEach(ph=>{
+      h+='<div class="vfile"><button class="link-in" data-act="viewphoto" data-id="'+esc(ph.id)+'">'+esc(v.label+(photoMonth(ph)?' '+photoMonth(ph):''))+' · '+(ph.n>1?ph.n+' קבלות':ph.kind==='pdf'?'PDF':'תמונה')+'</button>'+
+         '<span class="det">'+detailLine('p',ph)+'</span><button class="del" data-act="delphoto" data-id="'+esc(ph.id)+'" aria-label="מחק קובץ">✕</button></div>';
+    });
+    h+='</div>';
+  }else if(P.scannedAt)h+='<div class="small muted">לא נמצא במייל לתקופה הזו.</div>';
+  if(out.length){
+    h+='<button class="btn link small" data-act="toggle" data-key="out-'+esc(v.id)+'">'+(S.show['out-'+v.id]?'הסתר':'הצג')+' '+out.length+' מחודשים סמוכים</button>';
+    if(S.show['out-'+v.id])out.forEach(e=>h+=mailRow(e));
+  }
+  if(!w.st.done&&!w.st.flex)h+='<div class="vs-skip"><span>'+(w.st.manual?'סימנת שאין חשבון בתקופה הזו.':'לא היה חשבון בתקופה הזו?')+'</span><button class="btn link small" data-act="manual" data-id="'+esc(v.id)+'">'+(w.st.manual?'בטל':'אין חשבון הפעם')+'</button></div>';
+  return h+'</div>';
+}
+function openVendorSheet(id){S.vsheet=id;const m=$('modal');m.innerHTML=vendorSheetHtml(id);m.hidden=false;setTimeout(fillThumbs,0);}
+function refreshVendorSheet(){
+  const m=$('modal');if(m.hidden||!S.vsheet)return;
+  const box=m.querySelector('[data-vsheet]');if(!box){S.vsheet=null;return;}
+  const sc=box.scrollTop;m.innerHTML=vendorSheetHtml(S.vsheet);const nb=m.querySelector('[data-vsheet]');if(nb)nb.scrollTop=sc;
+}
+function goTab(t){
+  if(!TABS.includes(t))t='home';
+  if(t===S.tab){window.scrollTo({top:0,behavior:'smooth'});return;}
+  if(S.tab==='home'&&t!=='home')navPush('tab');
+  S.tab=t;render();window.scrollTo(0,0);
+}
+function secPlain(title,sub,cls){return '<section class="card'+(cls?' '+cls:'')+'"><div class="card-head"><h2>'+title+'</h2>'+(sub?'<span class="sub">'+sub+'</span>':'')+'</div>';}
+function pageHead(title){return '<header class="top pg-head"><h1 class="pg-title">'+esc(title)+'</h1><span class="pg-per">'+esc(periodName(S.p))+'</span></header>';}
+function sendBlock(withHint){
+  const P=S.P,sent=P.sent;let h='';
+  if(sent)h+='<div class="row-btns"><button class="btn link small" data-act="unsent">בטל סימון "נשלח"</button></div>';
+  else h+='<button class="btn primary big send-btn" data-act="sendlink"'+((!S.caps.mcp||S.busy.send)?' disabled':'')+'>'+ICON.send+'<span>'+(S.busy.send?esc(S.busy.send):'הכן טיוטת מייל לרואה החשבון')+'</span></button>';
+  if(withHint&&!sent){const t=fixedTotals();h+='<div class="small muted send-hint">'+(t.have>=t.need?'כל המסמכים הקבועים בידיים.':'חסרים עוד '+(t.need-t.have)+' מסמכים קבועים. אפשר להכין עכשיו ולהוסיף אחר כך.')+'</div>';}
+  if(!S.settings.accountant)h+='<div class="small muted">הוסף את כתובת רואה החשבון ב<button class="link-in" data-act="gear">הגדרות</button></div>';
+  if(S.msg.sendOk)h+='<div class="note ok">'+esc(S.msg.sendOk)+'</div>';
+  if(S.msg.send)h+='<div class="note bad">'+esc(S.msg.send)+'</div>';
+  if((P.draft&&P.draft.url)||(P.drive&&P.drive.url))h+='<div class="row-btns">'+(P.draft&&P.draft.url?'<a class="btn small" href="'+esc(appUrl('gmail',P.draft.url))+'" target="_blank" rel="noopener">המייל ב-Gmail</a>':'')+(P.drive&&P.drive.url?'<a class="btn small" href="'+esc(appUrl('drive',P.drive.url))+'" target="_blank" rel="noopener">התיקייה ב-Drive</a>':'')+'</div>';
+  return h;
+}
+function fixedTotals(){
+  let need=0,have=0,flexN=0;const flexL=[];
+  vendors().forEach(v=>{const st=vendorState(v);if(st.flex){flexN+=st.count;if(st.count)flexL.push(v.label);}else{need+=st.need;have+=Math.min(st.count,st.need);}});
+  return {need,have,flexN,flexL};
+}
+function statusNotes(){
   let h='';
-  h+='<header class="top"><div class="topline"><h1 class="brand">'+ICON.mark+'<span>יואב</span></h1><button class="icon-btn gear" data-act="gear" aria-label="הגדרות">'+ICON.gear+'</button></div><div class="period">'+
-     '<button class="icon-btn" data-act="prev" aria-label="התקופה הקודמת">›</button>'+
-     '<div class="name">'+esc(periodName(p))+'<small>להגשה במהלך '+esc(reportMonth(p))+'</small></div>'+
-     '<button class="icon-btn" data-act="next" aria-label="התקופה הבאה">‹</button></div></header>';
   if(S.msg.save)h+='<div class="note bad">'+esc(S.msg.save)+'</div>';
   if(S.msg.load)h+='<div class="note bad">'+esc(S.msg.load)+'</div>';
-  if(S.ready&&!S.caps.mcp)h+='<div class="note warn">החיבור ל-Gmail לא זמין בתצוגה הזו. פתח את הדף בתוך claude.ai כדי לסרוק את המייל ולשלוח.</div>';
+  if(S.ready&&!S.caps.mcp)h+='<div class="note warn">החיבור ל-Gmail לא זמין כרגע, אז אי אפשר לסרוק את המייל או להכין טיוטה.</div>';
+  if(S.busy.photo)h+='<div class="rc-st small"><span class="spin" aria-hidden="true"></span>'+esc(S.busy.photo)+'</div>';
+  else if(S.msg.photo)h+='<div class="note bad">'+esc(S.msg.photo)+'</div>';
+  if(!S.busy.photo&&S.msg.photoOk)h+='<div class="note ok">'+esc(S.msg.photoOk)+'</div>';
+  return h;
+}
 
-  {
-    const nx=nextDue(S.p),left=nx.days,frac=nx.frac,R=34,C=2*Math.PI*R,late=left<0,sent=P.sent;
-    h+='<section class="card hero'+(late&&!sent?' late':'')+(sent?' sent':'')+'">'+(S.msg.sentOk?'<div class="note ok">'+esc(S.msg.sentOk)+'</div>':'')+'<div class="count"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="'+R+'" class="trk"/><circle cx="40" cy="40" r="'+R+'" class="arc" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+(C*(1-frac)).toFixed(1)+'"/></svg><div class="cnum">'+(sent?'<b>✓</b><span>נשלח</span>':'<b class="num">'+(left===0?'היום':Math.abs(left))+'</b><span>'+(left===0?'יום הגשה':Math.abs(left)===1?'יום':'ימים')+'</span>')+'</div></div>'+
-       '<div class="hero-txt"><div class="h-t">'+(sent?'נשלח לרואה החשבון':late?'באיחור, ממתין לשליחה':left===0?'היום שולחים':'עד ההגשה')+'</div><div class="small muted">'+(sent?'ב-'+esc(fmtDay(sent.at))+(sent.how==='manual'?' · סומן ידנית':''):esc(nx.label)+' · '+done+'/'+vs.length+' קבועות')+'</div></div>'+
-       (sent?'<div class="row-btns"><button class="btn link small" data-act="unsent">בטל סימון "נשלח"</button></div>':
-       '<button class="btn primary big" data-act="sendlink"'+((!S.caps.mcp||S.busy.send)?' disabled':'')+'>'+(S.busy.send?esc(S.busy.send):'הכן מייל לרואה החשבון')+'</button>')+
-       (S.settings.accountant?'':'<div class="small muted">הוסף את כתובת רואה החשבון ב<button class="link-in" data-act="gear">הגדרות</button></div>')+
-       (S.msg.sendOk?'<div class="note ok">'+esc(S.msg.sendOk)+'</div>':'')+(S.msg.send?'<div class="note bad">'+esc(S.msg.send)+'</div>':'')+
-       ((P.draft&&P.draft.url)||(P.drive&&P.drive.url)?'<div class="row-btns">'+(P.draft&&P.draft.url?'<a class="btn small" href="'+esc(appUrl('gmail',P.draft.url))+'" target="_blank" rel="noopener">המייל ב-Gmail</a>':'')+(P.drive&&P.drive.url?'<a class="btn small" href="'+esc(appUrl('drive',P.drive.url))+'" target="_blank" rel="noopener">התיקייה ב-Drive</a>':'')+'</div>':'')+
-'</section>';
+function renderHome(){
+  const p=S.p,P=S.P,vs=vendors();let h='';
+  h+='<header class="top"><div class="topline"><h1 class="brand">'+ICON.mark+'<span>יואב</span></h1>'+
+     '<div class="period"><button class="icon-btn" data-act="prev" aria-label="התקופה הקודמת">›</button><div class="name">'+esc(HM[p.m1-1]+'–'+HM[p.m1])+'<small>'+p.y+'</small></div><button class="icon-btn" data-act="next" aria-label="התקופה הבאה">‹</button></div></div></header>';
+  h+=statusNotes();
+  const nx=nextDue(p),left=nx.days,late=left<0,sent=P.sent,t=fixedTotals();
+  h+='<section class="card hero hm-hero'+(late&&!sent?' late':'')+(sent?' sent':'')+'">'+(S.msg.sentOk?'<div class="note ok">'+esc(S.msg.sentOk)+'</div>':'')+
+     '<div class="hm-row"><div><div class="h-t">'+(sent?'נשלח לרואה החשבון':late?'באיחור, ממתין לשליחה':left===0?'היום שולחים':'עד ההגשה')+'</div><div class="small">'+(sent?'ב-'+esc(fmtDay(sent.at))+(sent.how==='manual'?' · סומן ידנית':''):esc(nx.label))+'</div></div>'+
+     '<div class="hm-days">'+(sent?'<b>✓</b>':'<b class="num">'+(left===0?'היום':Math.abs(left))+'</b><span>'+(left===0?'':Math.abs(left)===1?'יום':'ימים')+'</span>')+'</div></div>';
+  if(t.need){
+    h+='<div class="seg" role="img" aria-label="'+t.have+' מתוך '+t.need+' מסמכים קבועים בידיים">'+Array.from({length:t.need},(_,i)=>'<i'+(i<t.have?' class="on"':'')+'></i>').join('')+'</div>'+
+       '<div class="hm-count"><span><b class="num">'+t.have+' מתוך '+t.need+'</b> מסמכים קבועים בידיים</span>'+(t.flexN?'<span class="num">+ '+t.flexN+' '+esc(t.flexL.length===1?'קבלות '+t.flexL[0]:'קבלות')+'</span>':'')+'</div>';
   }
+  if(sent||late||left<=10||(t.need&&t.have>=t.need))h+=sendBlock(false);
+  h+='</section>';
+
+  const views=vs.map(vendorView);
+  const now=views.filter(w=>w.kind==='bad');
+  if(now.length){
+    h+='<div class="sec-h"><h2>מה צריך עכשיו</h2><span>'+(now.length===1?'פריט אחד':now.length+' פריטים')+'</span></div><div class="ck-list">'+now.map(ckRow).join('')+'</div>';
+  }
+  const rest=views.filter(w=>w.kind!=='bad');
+  if(rest.length)h+='<div class="sec-h"><h2>הקבועות</h2><span>'+(S.busy.scan?'<span class="spin" aria-hidden="true"></span> '+esc(S.msg.scan||'בודק את המייל'):'לחיצה פותחת')+'</span></div><div class="ck-list">'+rest.map(ckRow).join('')+'</div>';
+  if(!vs.length)h+='<div class="note">עוד אין רשימת קבועות. אפשר להוסיף אותה ב<button class="link-in" data-act="gear">הגדרות</button>.</div>';
+
+  const undecided=P.emails.filter(e=>!e.v&&!e.own&&inPeriod(e)&&!isHidden(e.from)&&!isAnnual(e.from)&&typeof e.inc!=='boolean'&&!(S.settings.autoSenders||[]).includes(e.from));
+  if(undecided.length)h+='<button class="inbox-strip" data-act="goextra"><span class="ib-n num">'+undecided.length+'</span><span><b>'+(undecided.length===1?'חשבונית נוספת במייל':'חשבוניות נוספות במייל')+'</b><small>לבדוק אם הן נכנסות לתיק</small></span><span class="ib-go">לבדיקה</span></button>';
+  const waiting=P.sent?[]:includedMails().filter(mailHasDoc).filter(e=>!P.photos.some(ph=>ph.mid===e.id));
+  if(waiting.length)h+='<div class="small muted hm-foot">'+waiting.length+(waiting.length===1?' חשבונית מהמייל תיכנס':' חשבוניות מהמייל ייכנסו')+' לקבלות באיסוף הבא, '+esc(nextCollect())+'.</div>';
+  return h;
+}
+
+function renderReceipts(){
+  const P=S.P,vs=vendors();let h=pageHead('קבלות');
+  h+=statusNotes();
   {
     const ph=P.photos,lat=ph.filter(isLater),inD=ph.filter(x=>x.drive).length,dis=(S.busy.photo||!S.caps.assets)?' disabled':'';
     const opts=vs.filter(v=>v.id!=='morning').map(v=>({id:v.id,label:v.label})).concat([{id:'other',label:'קבלה אחרת'}]);
     if(!opts.some(o=>o.id===S.shootCat))S.shootCat='other';
     h+='<section class="card rc"><div class="rc-row">'+
-       '<label class="btn rc-up'+(dis?' is-dis':'')+'" for="fileInput" data-upcat="">'+ICON.up+'<span>העלה</span></label></div>'+
-       '<label class="rc-cat"><span class="small muted">שיוך</span><select id="rcCat" aria-label="שיוך הקבלה">'+opts.map(o=>'<option value="'+esc(o.id)+'"'+(S.shootCat===o.id?' selected':'')+'>'+esc(o.label)+'</option>').join('')+'</select></label>';
+       '<label class="btn rc-up'+(dis?' is-dis':'')+'" for="fileInput" data-upcat="">'+ICON.up+'<span>העלה קובץ</span></label></div>'+
+       '<label class="rc-cat"><span class="small muted">שייך ל</span><select id="rcCat" aria-label="שיוך הקבלה">'+opts.map(o=>'<option value="'+esc(o.id)+'"'+(S.shootCat===o.id?' selected':'')+'>'+esc(o.label)+'</option>').join('')+'</select></label>';
     const failed=ph.filter(x=>!x.drive&&!isLater(x));
-    if(failed.length&&!S.busy.photo)h+='<div class="alarm" role="alert"><b>'+failed.length+(failed.length===1?' קובץ לא הגיע':' קבצים לא הגיעו')+' ל-Drive</b>'+
-       failed.map(x=>'<div class="small">'+esc(phTitle(x))+': '+esc(x.dErr||'עוד לא נשמר')+'</div>').join('')+
-       '<button class="btn small" data-act="retrydrive" data-id="">נסה לשמור שוב</button></div>';
+    if(failed.length&&!S.busy.photo)h+='<div class="soft-note"><span>'+failed.length+(failed.length===1?' קובץ עוד לא נשמר':' קבצים עוד לא נשמרו')+' ב-Drive. זה לא דחוף, הם בטלפון ובתיק.</span><button class="btn link small" data-act="retrydrive" data-id="">שמור עכשיו</button></div>';
     const unread=S.busy.det?[]:ph.filter(x=>(x.det||0)<3&&x.xErr);
     if(unread.length)h+='<div class="pending"><b>'+unread.length+(unread.length===1?' קבלה בלי סכום ומע״מ':' קבלות בלי סכום ומע״מ')+'</b>'+unread.map(x=>'<div class="small">'+esc(phTitle(x))+': '+esc(x.xErr)+'</div>').join('')+'<div class="small muted">אנסה שוב לבד כשתחזור לאפליקציה.</div><button class="btn small" data-act="reread">קרא עכשיו</button></div>';
-    const waiting=P.sent?[]:includedMails().filter(mailHasDoc);
-    if(waiting.length)h+='<div class="pending"><b>'+waiting.length+(waiting.length===1?' חשבונית חדשה במייל':' חשבוניות חדשות במייל')+'</b><div class="small">'+waiting.slice(0,4).map(e=>esc(e.v?vendorLabel(e.v):e.name)).join(' · ')+(waiting.length>4?' ועוד':'')+'</div><div class="small muted">הקובץ, הסכום והמע״מ ייכנסו לכאן באיסוף הבא, '+esc(nextCollect())+'.</div></div>';
-    if(S.busy.scan)h+='<div class="rc-st small"><span class="spin" aria-hidden="true"></span>'+esc(S.msg.scan||'בודק את המייל')+'</div>';
-    if(S.busy.photo)h+='<div class="rc-st small"><span class="spin" aria-hidden="true"></span>'+esc(S.busy.photo)+'</div>';
-    else if(S.msg.photo)h+='<div class="note bad">'+esc(S.msg.photo)+'</div>';
-    if(!S.busy.photo&&S.msg.photoOk)h+='<div class="note ok">'+esc(S.msg.photoOk)+'</div>';
     if(ph.length){
       h+='<div class="rc-st small"><span class="num">'+ph.length+'</span> בתיק'+
-         (inD+lat.length===ph.length?(inD?'<span class="ck on">✓ '+(lat.length?inD+' ב-Drive':'הכל ב-Drive')+'</span>':''):'<span class="ck bad">Drive <span class="num">'+inD+'/'+(ph.length-lat.length)+'</span></span>')+(lat.length?'<span class="ck">'+lat.length+' מהמייל יעלו לדרייב ב-8</span>':'')+
-         '<span class="ck'+(P.draft&&inD?' on':'')+'">'+(P.draft&&inD?'✓ בטיוטה':'טיוטה עוד לא נוצרה')+'</span></div>'+
+         (inD?'<span class="ck on">✓ '+inD+' ב-Drive</span>':'')+(lat.length?'<span class="ck">'+lat.length+' מהמייל יעלו ל-Drive ב-8</span>':'')+'</div>'+
          '<div class="rc-strip">'+ph.slice().reverse().map(x=>'<div class="rc-th"><button class="rc-open" data-act="viewphoto" data-id="'+esc(x.id)+'" aria-label="פתח '+esc(phTitle(x))+'">'+
            (x.kind==='pdf'?(THUMB[x.id]?'<img alt="" src="'+THUMB[x.id]+'">':'<span class="pdf" data-pthumb="'+esc(x.id)+'">PDF</span>'):'<img loading="lazy" alt="" src="/_blob/'+esc(x.id)+'">')+
-           (x.pages>1?'<b class="pg num">'+x.pages+'</b>':'')+'<i class="'+(x.drive?'ok':x.dErr?'fail':isLater(x)?'mail':'wait')+'">'+(x.drive?'✓':x.dErr?'✕':isLater(x)?'@':'…')+'</i></button>'+
+           (x.pages>1?'<b class="pg num">'+x.pages+'</b>':'')+'<i class="'+(x.drive?'ok':x.dErr?'fail':isLater(x)?'mail':'wait')+'">'+(x.drive?'✓':x.dErr?'!':isLater(x)?'@':'…')+'</i></button>'+
            '<button class="rc-edit" data-act="editphoto" data-id="'+esc(x.id)+'" aria-label="ערוך '+esc(phTitle(x))+'">'+ICON.pen+'</button>'+
            '<div class="rc-cap">'+esc(phTitle(x))+(x.n>1?' · '+x.n:'')+(x.mid?' · מייל':'')+(typeof x.amt==='number'?'<span class="num">'+esc(money(x.amt,x.cur))+'</span>':'')+'</div></div>').join('')+'</div>';
-    }
+    }else h+='<div class="note">עוד אין קבלות בתקופה. אפשר לצלם בכפתור המצלמה למטה או להעלות קובץ.</div>';
     h+='</section>';
   }
-  /* expense summary */
-  {
-    const items=inc.filter(e=>e.v!=='morning'&&!(e.v&&P.photos.some(ph=>ph.cat===e.v))&&!(Array.isArray(e.att)&&!e.att.length&&typeof e.amt!=='number')).map(e=>({who:e.v?vendorLabel(e.v):e.name,x:e})).concat(P.photos.map(ph=>({who:ph.ven||vendorLabel(ph.cat),x:ph})));
-    const nRec=items.reduce((a,it)=>a+countOf(it.x),0);const TF=S.typeFilter||'';
-    h+=secOpen('breakdown','סיכום הוצאות ומע"מ','<span class="num">'+nRec+'</span> '+(nRec===1?'קבלה':'קבלות'));
-    if(!items.length)h+='<div class="note">כאן יופיע כל מסמך בתיק עם סוג, סכום ומע"מ, וסיכום לפי סוג.</div>';
-    else{
-      let tot=0,vt=0,est=false,noAmt=0,noVat=0;const foreign={};const byT={};
-      const rows=items.map(it=>{
-        const x=it.x,t=typeOf(x),c=x.cur||'₪',va=vatOf(x);
-        if(typeof x.amt==='number'){
-          if(c==='₪'){tot+=x.amt;const b=byT[t]||(byT[t]={a:0,v:0,n:0});b.a+=x.amt;b.n+=countOf(x);if(va){b.v+=va.v;if(!va.v)b.ex=(b.ex||0)+1;vt+=va.v;if(va.est)est=true;}else noVat++;}
-          else foreign[c]=(foreign[c]||0)+x.amt;
-        }else noAmt++;
-        if(TF&&t!==TF)return '';
-        const nm=/@/.test(it.who)?it.who.split('@')[1].split('.')[0].toUpperCase():it.who;
-        const subs=(x.items&&x.items.length>1)?'<div class="xsubs">'+x.items.map((r,i)=>'<div><span>'+esc((r.d||('קבלה '+(i+1)))+(r.n?' · '+r.n:''))+'</span><span class="num">'+(r.a!=null?esc(money(r.a,c)):'?')+(r.v!=null?'<small> · מע"מ '+esc(money(r.v,'₪'))+'</small>':'')+'</span></div>').join('')+'</div>':'';
-        return '<div class="xrow"><b class="xn">'+esc(nm)+'</b><span class="num xa">'+(typeof x.amt==='number'?esc(money(x.amt,c)):'<span class="chip warn">חסר סכום</span>')+'</span>'+
-          '<span class="xd"><span class="tag">'+esc(t)+'</span>'+esc((countOf(x)>1?countOf(x)+' קבלות · ':'')+(x.svc||x.sub||''))+'</span>'+
-          '<span class="num xv">'+(va?(va.v?'מע"מ '+(va.est?'~':'')+esc(money(va.v,'₪')):'ללא מע"מ'):'מע"מ ?')+'</span>'+subs+'</div>';
-      }).join('');
-      h+='<div class="sum-hero"><div><span class="small muted">סה"כ הוצאות</span><b class="num">'+esc(money(tot,'₪'))+'</b></div><div><span class="small muted">מע"מ בהוצאות</span><b class="num acc">'+(est?'~':'')+esc(money(vt,'₪'))+'</b></div><div><span class="small muted">לפני מע"מ</span><b class="num">'+esc(money(Math.round((tot-vt)*100)/100,'₪'))+'</b></div></div>';
-      const ks=Object.keys(byT).sort((p,q)=>byT[q].a-byT[p].a);
-      if(ks.length)h+='<div class="bytype">'+ks.map(k=>'<button class="bt'+(TF===k?' on':'')+'" data-act="typefilter" data-t="'+esc(k)+'" aria-pressed="'+(TF===k)+'"><span>'+esc(k)+' <span class="muted num">('+byT[k].n+')</span></span><span class="num">'+esc(money(byT[k].a,'₪'))+'<small class="muted"> · '+(byT[k].v?'מע"מ '+esc(money(Math.round(byT[k].v*100)/100,'₪')):byT[k].ex?'ללא מע"מ':'מע"מ ?')+'</small></span></button>').join('')+'</div>';
-      if(TF)h+='<div class="tf-bar"><span>מציג רק: <b>'+esc(TF)+'</b></span><button class="link-in" data-act="typefilter" data-t="">הצג הכל</button></div>';
-      h+='<div class="xlist">'+rows+'</div>';
-      const notes=[];
-      if(est)notes.push('~ מע"מ מחושב לפי 18% מסכום שכולל מע"מ, כשהמע"מ לא מודפס במסמך.');
-      if(noAmt)notes.push(noAmt+' מסמכים בלי סכום לא נכללים.');
-      if(noVat)notes.push(noVat+' מסמכים בלי נתון מע"מ (סימן ?). אפשר לקרוא אותם מחדש.');
-      if(Object.keys(foreign).length)notes.push('במטבע זר, לא בסיכום: '+Object.keys(foreign).map(c=>money(foreign[c],c)).join(', ')+'.');
-      notes.push('זה סיכום המע"מ שמופיע בקבלות. כמה ממנו מותר לקזז קובע רואה החשבון.');
-      h+='<div class="small muted sum-notes">'+notes.map(esc).join('<br>')+'</div>';
-      if(S.caps.sample&&P.photos.some(x=>(x.det||0)<3))h+='<div class="row-btns"><button class="btn small" data-act="reread"'+(S.busy.det?' disabled':'')+'>'+(S.busy.det?esc(S.busy.det):'קרא מחדש סוג ומע"מ בקבלות')+'</button></div>';
-    }
-    h+='</section>';
-  }
-
-  const rows=expectedFiles();const ready=rows.filter(r=>r.name).length;
-  const droot=S.settings.driveRoot?'https://drive.google.com/drive/folders/'+encodeURIComponent(S.settings.driveRoot):'';
-  h+=secOpen('files','הקבצים בתיק','<span class="num">'+ready+'</span> קבצים');
-  if(!rows.length)h+='<div class="note">עוד אין קבצים בתיק. אחרי סריקת המייל וסימון החשבוניות, כל הקבצים יופיעו כאן ברשימה אחת.</div>';
-  else h+='<div class="lines">'+rows.map(r=>'<div class="line"><div>'+(r.name?'<b>'+esc(r.name)+'</b>':'<span class="chip warn">'+esc(r.state)+'</span>')+'<div class="small muted">'+esc(r.who)+(r.x&&detailText(r.x)?' · '+esc(detailText(r.x)):'')+'</div></div>'+
-       (r.url?'<a class="btn link small" href="'+esc(r.url)+'" target="_blank" rel="noopener">'+(r.url.charAt(0)==='/'?'פתח קובץ':'פתח מייל')+'</a>':'')+'</div>').join('')+'</div>';
-  if((P.drive&&P.drive.url)||droot)h+='<div class="row-btns"><a class="btn" href="'+esc(appUrl('drive',(P.drive&&P.drive.url)||droot))+'" target="_blank" rel="noopener">פתח את תיקיית הקבצים ב-Drive</a></div>';
-  h+='</section>';
-  h+='<section class="card"><div class="tally num">'+
-     '<div><b>'+done+'/'+vs.length+'</b>קבועות הושלמו</div><div><b>'+inc.length+'</b>מיילים בתיק</div><div><b>'+P.photos.length+'</b>קבלות מצולמות</div></div>'+
-     '<div class="bar" role="img" aria-label="'+done+' מתוך '+vs.length+' קבועות הושלמו"><i style="width:'+(vs.length?Math.round(done/vs.length*100):0)+'%"></i></div>'+
-     '<div class="row-btns"><button class="btn primary big" data-act="scan"'+((S.busy.scan||!S.caps.mcp)?' disabled':'')+'>'+(S.busy.scan?esc(S.msg.scan||'סורק'):'סרוק את המייל לתקופה הזו')+'</button></div>'+
-     (S.msg.scanErr?'<div class="note bad">'+esc(S.msg.scanErr)+'</div>':'')+
-     '<div class="row-btns"><button class="btn small" data-act="extract"'+((S.busy.det||!S.ready)?' disabled':'')+'>'+(S.busy.det?esc(S.busy.det):'חלץ סכומים וסוג שירות')+'</button></div>'+
-     (S.msg.detOk?'<div class="note ok">'+esc(S.msg.detOk)+'</div>':'')+
-     (S.msg.det?'<div class="note warn">'+esc(S.msg.det)+'</div>':'')+
-     '<div class="small muted">'+(S.busy.load?'טוען נתונים שמורים':P.scannedAt?'נסרק לאחרונה ב-'+new Date(P.scannedAt).toLocaleString('he-IL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'המייל עוד לא נסרק לתקופה הזו')+'</div></section>';
-
-  /* fixed */
-  h+=secOpen('fixed','קבועות','<span class="num">'+done+'/'+vs.length+'</span> הושלמו');
-  vs.forEach((v,i)=>{
-    const st=states[i];const mails=P.emails.filter(e=>e.v===v.id);
-    const inP=mails.filter(inPeriod),out=mails.filter(e=>!inPeriod(e));
-    const shots=P.photos.filter(ph=>ph.cat===v.id).length;
-    const chip=st.flex&&st.count?'<span class="chip ok num">'+st.count+(st.count===1?' קבלה הוזנה':' קבלות הוזנו')+'</span>':
-      st.done?'<span class="chip ok num">הושלם '+st.count+'/'+st.need+'</span>':
-      st.manual?'<span class="chip info">סומן שטופל, אין מסמך</span>':
-      st.count?'<span class="chip warn num">'+st.count+' מתוך '+st.need+'</span>':
-      st.noFile?'<span class="chip bad">יש מייל, אין קובץ</span>':
-      st.unchecked?'<span class="chip warn">לבדוק אם יש קובץ</span>':'<span class="chip bad">חסר</span>';
-    const vkey='v:'+v.id;const vopen=(vkey in S.show)?!!S.show[vkey]:!st.done;
-    h+='<div class="vendor"><div class="vendor-head"><span class="label">'+esc(v.label)+'</span>'+chip+
-       '<button class="icon-btn fold" data-act="toggle" data-key="'+esc(vkey)+'" aria-expanded="'+vopen+'" aria-label="'+(vopen?'קפל את ':'פתח את ')+esc(v.label)+'">'+(vopen?'▾':'‹')+'</button></div>';
-    if(!vopen){h+='</div>';return;}
-    inP.forEach(e=>h+=mailRow(e));
-    P.photos.filter(ph=>ph.cat===v.id).forEach(ph=>{
-      h+='<div class="vfile"><button class="link-in" data-act="viewphoto" data-id="'+esc(ph.id)+'">'+esc(v.label+(photoMonth(ph)?' '+photoMonth(ph):''))+' · '+(ph.n>1?ph.n+' קבלות':ph.kind==='pdf'?'PDF':'תמונה')+'</button>'+
-         '<span class="det">'+detailLine('p',ph)+'</span><button class="del" data-act="delphoto" data-id="'+esc(ph.id)+'" aria-label="מחק קובץ">✕</button></div>';
-    });
-    if(!inP.length&&!shots&&P.scannedAt)h+='<div class="small muted">לא נמצא במייל לתקופה הזו. אפשר לצלם, להעלות קובץ או לסמן שטופל.</div>';
-    if(out.length){
-      h+='<button class="btn link small" data-act="toggle" data-key="out-'+esc(v.id)+'">'+(S.show['out-'+v.id]?'הסתר':'הצג')+' '+out.length+' מחודשים סמוכים</button>';
-      if(S.show['out-'+v.id])out.forEach(e=>h+=mailRow(e));
-    }
-    h+='<div class="row-btns vacts"><label class="btn small" for="fileInput" data-upcat="'+esc(v.id)+'">העלה קובץ חשבונית</label>'+
-       '<button class="btn small" data-act="shootfor" data-cat="'+esc(v.id)+'">צלם</button>'+
-       '<button class="btn link small" data-act="manual" data-id="'+esc(v.id)+'">'+(st.manual?'בטל סימון ידני':'סמן שטופל')+'</button></div></div>';
-  });
-  h+='</section>';
-
   /* candidates */
   const candAll=P.emails.filter(e=>!e.v&&!e.own&&!isHidden(e.from));
   const cand=candAll.filter(e=>!isAnnual(e.from));const yearly=candAll.filter(e=>isAnnual(e.from));const cIn=cand.filter(inPeriod),cOut=cand.filter(e=>!inPeriod(e));
   const own=P.emails.filter(e=>e.own&&inPeriod(e)).length;
-  h+=secOpen('extra','חשבוניות נוספות','סמן מה נכנס לתיק');
-  if(!P.scannedAt)h+='<div class="note">אחרי הסריקה יופיעו כאן כל המיילים עם חשבונית או קבלה מהתקופה. שולח שסימנת פעם אחת ייכנס אוטומטית גם בתקופות הבאות.</div>';
+  h+='<section class="card" id="extra"><div class="card-head"><h2>חשבוניות נוספות במייל</h2><span class="sub">סמן מה נכנס לתיק</span></div>';
+  if(!P.scannedAt)h+='<div class="note">אחרי סריקת המייל יופיעו כאן חשבוניות וקבלות מהתקופה. שולח שסימנת פעם אחת ייכנס אוטומטית גם בתקופות הבאות.</div>';
   else if(!cIn.length)h+='<div class="note">לא נמצאו חשבוניות נוספות בתקופה הזו.</div>';
   if(cIn.length){
     const allOn=cIn.every(isIncluded);
-    h+='<div class="row-btns"><button class="btn" data-act="candall" data-on="'+(allOn?'0':'1')+'">'+(allOn?'נקה את כל הסימונים':'סמן את כל '+cIn.length+' החשבוניות')+'</button></div>';
+    h+='<div class="row-btns"><button class="btn small" data-act="candall" data-on="'+(allOn?'0':'1')+'">'+(allOn?'נקה את כל הסימונים':'סמן את כל '+cIn.length+' החשבוניות')+'</button></div>';
   }
   h+=groupRows(cIn);
   if(cOut.length){
@@ -1994,8 +2137,19 @@ function render(){
   }
   if(S.lastAnnual&&isAnnual(S.lastAnnual.from))h+='<div class="note ok row-btns"><span>'+esc(S.lastAnnual.name)+' הועבר להוצאות השנתיות.</span><button class="btn link small" data-act="unannual" data-from="'+esc(S.lastAnnual.from)+'">בטל, החזר לדו־חודשי</button></div>';
   if(own)h+='<div class="small muted num">'+own+' מסמכי הכנסה שהפקת ב-morning בתקופה. הם מכוסים בדוח ההכנסות ולא נשלחים בנפרד.</div>';
+  h+='<div class="scan-line small muted"><span>'+(S.busy.load?'טוען נתונים שמורים':P.scannedAt?'נסרק לאחרונה ב-'+new Date(P.scannedAt).toLocaleString('he-IL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'המייל עוד לא נסרק לתקופה הזו')+'</span>'+
+     '<button class="btn small" data-act="scan"'+((S.busy.scan||!S.caps.mcp)?' disabled':'')+'>'+(S.busy.scan?esc(S.msg.scan||'סורק'):'סרוק שוב')+'</button></div>'+
+     (S.msg.scanErr?'<div class="note bad">'+esc(S.msg.scanErr)+'</div>':'');
   h+='</section>';
-
+  /* files */
+  const rows=expectedFiles();const ready=rows.filter(r=>r.name).length;
+  const droot=S.settings.driveRoot?'https://drive.google.com/drive/folders/'+encodeURIComponent(S.settings.driveRoot):'';
+  h+=secOpen('files','רשימת הקבצים לרואה החשבון','<span class="num">'+ready+'</span> קבצים');
+  if(!rows.length)h+='<div class="note">עוד אין קבצים בתיק.</div>';
+  else h+='<div class="lines">'+rows.map(r=>'<div class="line"><div>'+(r.name?'<b>'+esc(r.name)+'</b>':'<span class="chip warn">'+esc(r.state)+'</span>')+'<div class="small muted">'+esc(r.who)+(r.x&&detailText(r.x)?' · '+esc(detailText(r.x)):'')+'</div></div>'+
+       (r.url?'<a class="btn link small" href="'+esc(r.url)+'" target="_blank" rel="noopener">'+(r.url.charAt(0)==='/'?'פתח קובץ':'פתח מייל')+'</a>':'')+'</div>').join('')+'</div>';
+  if((P.drive&&P.drive.url)||droot)h+='<div class="row-btns"><a class="btn" href="'+esc(appUrl('drive',(P.drive&&P.drive.url)||droot))+'" target="_blank" rel="noopener">פתח את התיקייה ב-Drive</a></div>';
+  h+='</section>';
   /* yearly, no VAT */
   if((S.settings.annual||[]).length){
     h+=secOpen('yearly','שנתיות ללא מע"מ','להגשה באפריל')+
@@ -2005,27 +2159,86 @@ function render(){
       h+='<div class="line"><div><b>'+esc(items[0]?items[0].name:f)+'</b><div class="small muted num">'+n+' קבלות בתקופה הזו</div></div>'+
          '<button class="btn link small" data-act="unannual" data-from="'+esc(f)+'">החזר להוצאה דו־חודשית</button></div>';
     });
-    h+='<button class="btn primary" data-act="yearsend"'+((!S.caps.mcp||S.busy.year)?' disabled':'')+'>'+(S.busy.year?esc(S.busy.year):'אסוף את קבלות '+p.y+' (1.1 עד 31.12) וצור מייל שנתי')+'</button>'+
+    h+='<button class="btn primary" data-act="yearsend"'+((!S.caps.mcp||S.busy.year)?' disabled':'')+'>'+(S.busy.year?esc(S.busy.year):'אסוף את קבלות '+S.p.y+' (1.1 עד 31.12) וצור מייל שנתי')+'</button>'+
        (S.msg.yearOk?'<div class="note ok">'+esc(S.msg.yearOk)+'</div>':'')+(S.msg.year?'<div class="note bad">'+esc(S.msg.year)+'</div>':'')+
        (S.yearUrl||S.yearDrive?'<div class="row-btns">'+(S.yearUrl?'<a class="btn" href="'+esc(S.yearUrl)+'" target="_blank" rel="noopener">פתח את המייל השנתי</a>':'')+(S.yearDrive?'<a class="btn" href="'+esc(S.yearDrive)+'" target="_blank" rel="noopener">פתח את התיקייה השנתית</a>':'')+'</div>':'');
     h+='</section>';
   }
+  return h;
+}
 
-  /* photos */
-  const cats=vs.filter(v=>v.id!=='morning').map(v=>({id:v.id,label:v.label})).concat([{id:'other',label:'אחר'}]);
-  /* settings */
-  h+=secOpen('settings','הגדרות','מייל רואה החשבון וקבועות');
-  h+='<div class="field"><label for="acct" class="small muted">שליחה אל</label><input id="acct" type="email" dir="ltr" inputmode="email" autocomplete="email" value="'+esc(S.settings.accountant||'')+'" placeholder="name@example.co.il"></div>';
-  if(!S.show.settings)h+='<div class="row-btns"><button class="btn small" data-act="toggle" data-key="settings">ערוך את רשימת הקבועות</button></div>';
-  if(S.show.settings){
+function renderSummary(){
+  const P=S.P,inc=includedMails();let h=pageHead('סיכום התקופה');
+  const items=inc.filter(e=>e.v!=='morning'&&!(e.v&&P.photos.some(ph=>ph.cat===e.v))&&!(Array.isArray(e.att)&&!e.att.length&&typeof e.amt!=='number')).map(e=>({who:e.v?vendorLabel(e.v):e.name,x:e})).concat(P.photos.map(ph=>({who:ph.ven||vendorLabel(ph.cat),x:ph})));
+  const nRec=items.reduce((a,it)=>a+countOf(it.x),0);const TF=S.typeFilter||'';
+  if(!items.length)h+='<div class="note">כאן יופיע כל מסמך בתיק עם סוג, סכום ומע"מ, וסיכום לפי סוג.</div>';
+  else{
+    let tot=0,vt=0,est=false,noAmt=0,noVat=0;const foreign={};const byT={};
+    const rows=items.map(it=>{
+      const x=it.x,t=typeOf(x),c=x.cur||'₪',va=vatOf(x);
+      if(typeof x.amt==='number'){
+        if(c==='₪'){tot+=x.amt;const b=byT[t]||(byT[t]={a:0,v:0,n:0});b.a+=x.amt;b.n+=countOf(x);if(va){b.v+=va.v;if(!va.v)b.ex=(b.ex||0)+1;vt+=va.v;if(va.est)est=true;}else noVat++;}
+        else foreign[c]=(foreign[c]||0)+x.amt;
+      }else noAmt++;
+      if(TF&&t!==TF)return '';
+      const nm=/@/.test(it.who)?it.who.split('@')[1].split('.')[0].toUpperCase():it.who;
+      const subs=(x.items&&x.items.length>1)?'<div class="xsubs">'+x.items.map((r,i)=>'<div><span>'+esc((r.d||('קבלה '+(i+1)))+(r.n?' · '+r.n:''))+'</span><span class="num">'+(r.a!=null?esc(money(r.a,c)):'?')+(r.v!=null?'<small> · מע"מ '+esc(money(r.v,'₪'))+'</small>':'')+'</span></div>').join('')+'</div>':'';
+      return '<div class="xrow"><b class="xn">'+esc(nm)+'</b><span class="num xa">'+(typeof x.amt==='number'?esc(money(x.amt,c)):'<span class="chip warn">חסר סכום</span>')+'</span>'+
+        '<span class="xd"><span class="tag">'+esc(t)+'</span>'+esc((countOf(x)>1?countOf(x)+' קבלות · ':'')+(x.svc||x.sub||''))+'</span>'+
+        '<span class="num xv">'+(va?(va.v?'מע"מ '+(va.est?'~':'')+esc(money(va.v,'₪')):'ללא מע"מ'):'מע"מ ?')+'</span>'+subs+'</div>';
+    }).join('');
+    h+='<div class="sm-tiles"><div class="sm-tile vat"><div><small>מע״מ בהוצאות</small><b class="num">'+(est?'~':'')+esc(money(Math.round(vt*100)/100,'₪'))+'</b></div><small class="sm-note">מה שמופיע בקבלות. כמה מותר לקזז קובע רואה החשבון.</small></div>'+
+       '<div class="sm-tile"><small>סה״כ הוצאות</small><b class="num">'+esc(money(Math.round(tot*100)/100,'₪'))+'</b></div>'+
+       '<div class="sm-tile"><small>לפני מע״מ</small><b class="num">'+esc(money(Math.round((tot-vt)*100)/100,'₪'))+'</b></div></div>';
+    const ks=Object.keys(byT).sort((p,q)=>byT[q].a-byT[p].a);const mx=ks.length?byT[ks[0]].a||1:1;
+    h+=secPlain('לפי סוג הוצאה','<span class="num">'+nRec+'</span> '+(nRec===1?'קבלה':'קבלות'));
+    if(ks.length)h+='<div class="bytype">'+ks.map(k=>'<button class="bt'+(TF===k?' on':'')+'" data-act="typefilter" data-t="'+esc(k)+'" aria-pressed="'+(TF===k)+'"><span class="bt-l"><span>'+esc(k)+' <span class="muted num">('+byT[k].n+')</span></span><i class="bt-bar" style="width:'+Math.max(6,Math.round(byT[k].a/mx*100))+'%"></i></span><span class="num bt-r">'+esc(money(Math.round(byT[k].a*100)/100,'₪'))+'<small> '+(byT[k].v?'מע"מ '+esc(money(Math.round(byT[k].v*100)/100,'₪')):byT[k].ex?'ללא מע"מ':'מע"מ ?')+'</small></span></button>').join('')+'</div>';
+    if(TF)h+='<div class="tf-bar"><span>מציג רק: <b>'+esc(TF)+'</b></span><button class="link-in" data-act="typefilter" data-t="">הצג הכל</button></div>';
+    h+='</section>';
+    h+='<section class="card send-card">'+sendBlock(true)+'</section>';
+    h+=secOpen('alldocs','כל המסמכים','פירוט לפי ספק')+'<div class="xlist">'+rows+'</div>';
+    const notes=[];
+    if(est)notes.push('~ מע"מ מחושב לפי 18% מסכום שכולל מע"מ, כשהמע"מ לא מודפס במסמך.');
+    if(noAmt)notes.push(noAmt+' מסמכים בלי סכום לא נכללים.');
+    if(noVat)notes.push(noVat+' מסמכים בלי נתון מע"מ (סימן ?). אפשר לקרוא אותם מחדש.');
+    if(Object.keys(foreign).length)notes.push('במטבע זר, לא בסיכום: '+Object.keys(foreign).map(c=>money(foreign[c],c)).join(', ')+'.');
+    if(notes.length)h+='<div class="small muted sum-notes">'+notes.map(esc).join('<br>')+'</div>';
+    if(S.caps.sample&&P.photos.some(x=>(x.det||0)<3))h+='<div class="row-btns"><button class="btn small" data-act="reread"'+(S.busy.det?' disabled':'')+'>'+(S.busy.det?esc(S.busy.det):'קרא מחדש סוג ומע"מ בקבלות')+'</button></div>';
+    h+='</section>';
+  }
+  if(!items.length)h+='<section class="card send-card">'+sendBlock(true)+'</section>';
+  return h;
+}
+
+function renderSettings(){
+  const vs=vendors();let h=pageHead('הגדרות');
+  h+='<section class="card"><div class="field"><label for="acct" class="small muted">מייל רואה החשבון</label><input id="acct" type="email" dir="ltr" inputmode="email" autocomplete="email" value="'+esc(S.settings.accountant||'')+'" placeholder="name@example.co.il"></div></section>';
+  h+=secPlain('רשימת הקבועות','ספקים שמגיעים כל תקופה');
+  if(!S.show.settings){
+    h+='<div class="set-list">'+vs.map(v=>'<div class="line"><b>'+esc(v.label)+'</b><span class="small muted num">'+(isFlex(v)?'משתנה':(+v.expect||1)+' בתקופה')+'</span></div>').join('')+'</div>'+
+       '<div class="row-btns"><button class="btn small" data-act="toggle" data-key="settings">ערוך את הרשימה</button></div>';
+  }else{
     h+='<div class="small muted">שם, חיפוש ב-Gmail (אפשר להשאיר ריק לפריט שמגיע רק בצילום), וכמה מסמכים צפויים בתקופה (0 = אין מספר קבוע, כמו דלק).</div>'+
        vs.map((v,i)=>'<div class="vrow" data-vrow="'+i+'"><input id="vl-'+i+'" aria-label="שם" class="l" value="'+esc(v.label)+'"><input id="vq-'+i+'" aria-label="חיפוש ב-Gmail" class="q" dir="ltr" value="'+esc(v.query||'')+'"><input id="vn-'+i+'" aria-label="כמות צפויה" class="n num" type="number" min="0" max="20" value="'+esc(v.expect||1)+'"><button class="icon-btn danger" data-act="delvendor" data-i="'+i+'" aria-label="הסר את '+esc(v.label)+'">✕</button></div>').join('')+
-       '<div class="row-btns"><button class="btn" data-act="addvendor">הוסף פריט קבוע</button><button class="btn primary" data-act="savevendors">שמור רשימה</button></div>'+
-       ((S.settings.hidden||[]).length?'<div class="small muted">ספקים מוסתרים (לחיצה מחזירה): '+S.settings.hidden.map(x=>'<button class="btn link small" dir="ltr" data-act="unhide" data-from="'+esc(x)+'">'+esc(x)+' ✕</button>').join(' ')+'</div>':'')+
-       ((S.settings.autoSenders||[]).length?'<div class="small muted">שולחים שנכנסים אוטומטית: <span dir="ltr">'+S.settings.autoSenders.map(esc).join(', ')+'</span></div>':'');
+       '<div class="row-btns"><button class="btn" data-act="addvendor">הוסף פריט קבוע</button><button class="btn primary" data-act="savevendors">שמור רשימה</button></div>';
   }
   h+='</section>';
+  if((S.settings.hidden||[]).length||(S.settings.autoSenders||[]).length){
+    h+=secPlain('שולחים','');
+    if((S.settings.hidden||[]).length)h+='<div class="small muted">ספקים מוסתרים (לחיצה מחזירה): '+S.settings.hidden.map(x=>'<button class="btn link small" dir="ltr" data-act="unhide" data-from="'+esc(x)+'">'+esc(x)+' ✕</button>').join(' ')+'</div>';
+    if((S.settings.autoSenders||[]).length)h+='<div class="small muted">שולחים שנכנסים אוטומטית: <span dir="ltr">'+S.settings.autoSenders.map(esc).join(', ')+'</span></div>';
+    h+='</section>';
+  }
+  if(S.P.sent===null||!S.P.sent)h+='<div class="row-btns"><button class="btn link small" data-act="marksent">כבר שלחתי את התיק של '+esc(periodName(S.p))+'</button></div>';
+  return h;
+}
+
+function render(){
+  if(!TABS.includes(S.tab))S.tab='home';
+  const h=S.tab==='rc'?renderReceipts():S.tab==='sum'?renderSummary():S.tab==='set'?renderSettings():renderHome();
   $('app').innerHTML=h;
+  document.querySelectorAll('.tabbar [data-tab]').forEach(b=>{const on=b.dataset.tab===S.tab;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  refreshVendorSheet();
   setTimeout(fillThumbs,0);
 }
 
@@ -2067,14 +2280,14 @@ document.addEventListener('click',async ev=>{
   else if(a==='unhide'){S.settings.hidden=(S.settings.hidden||[]).filter(x=>x!==b.dataset.from);saveSettings();render();}
   else if(a==='shootstart')shootStart();
   else if(a==='fab')shootSheet();
-  else if(a==='navtop')window.scrollTo({top:0,behavior:'smooth'});
-  else if(a==='navrc'){const el=document.querySelector('.rc');if(el)el.scrollIntoView({block:'start',behavior:'smooth'});}
-  else if(a==='navsum'){FOLD.breakdown=false;try{localStorage.setItem('acct:fold',JSON.stringify(FOLD));}catch(_){}render();const el=document.querySelector('[data-key="breakdown"]');if(el)el.closest('section').scrollIntoView({block:'start',behavior:'smooth'});}
+  else if(a==='tab')goTab(b.dataset.tab);
+  else if(a==='vsheet')openVendorSheet(b.dataset.id);
+  else if(a==='goextra'){goTab('rc');const el=$('extra');if(el)el.scrollIntoView({block:'start'});}
   else if(a==='splashgo'){try{localStorage.setItem('yoav:splash','1');}catch(_){}const sp=$('splash');sp.classList.add('out');setTimeout(()=>{sp.hidden=true;},420);}
   else if(a==='marksent'){if(await ask('לסמן שהתיק של '+periodName(S.p)+' נשלח ולעבור ל-'+periodName(shiftPeriod(S.p,1))+'?','סמן כנשלח'))await markSent(Date.now(),'manual');}
   else if(a==='unsent'){delete S.P.sent;S.P.sent=null;savePeriod();S.msg={};render();}
-  else if(a==='sheetclose')$('modal').hidden=true;
-  else if(a==='gear'){FOLD.settings=false;try{localStorage.setItem('acct:fold',JSON.stringify(FOLD));}catch(_){}render();const el=$('acct');if(el){el.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>el.focus({preventScroll:true}),350);}}
+  else if(a==='sheetclose'){S.vsheet=null;$('modal').hidden=true;}
+  else if(a==='gear'){goTab('set');const el=$('acct');if(el)setTimeout(()=>el.focus({preventScroll:true}),300);}
   else if(a==='shootfor'){S.shootCat=b.dataset.cat;$('modal').hidden=true;shootStart();}
   else if(a==='shootmore')shootOpen();
   else if(a==='camsnap')camSnap();
