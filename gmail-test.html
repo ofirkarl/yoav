@@ -27,7 +27,9 @@ const T=[
   ['intent://co#Intent;scheme=googlegmail;package=com.google.android.gm'+fb(3),'קיצור פנימי של Gmail'],
   ['intent:#Intent;action=android.intent.action.VIEW;package=com.google.android.gm'+fb(4),'פתיחה לפי שם האפליקציה בלבד'],
   ['https://mail.google.com/mail/u/0/','קישור רגיל, בלי הכוונה'],
-  ['mailto:','מייל חדש (ייפתח מסך כתיבה)']
+  ['mailto:','מייל חדש (ייפתח מסך כתיבה)'],
+  ['intent://launch?id=com.google.android.gm#Intent;scheme=market;package=com.android.vending'+fb(7),'פתיחה דרך חנות Play'],
+  ['market://launch?id=com.google.android.gm','פתיחה דרך חנות Play, בלי הכוונה']
 ];
 document.getElementById('list').innerHTML=T.map((t,i)=>'<a class="t" href="'+t[0].replace(/"/g,'&quot;')+'"><b>'+(i+1)+'</b><span>'+t[1]+'</span></a>').join('');
 document.addEventListener('click',e=>{const a=e.target.closest('a[href^="intent:"]');if(a){e.preventDefault();location.href=a.getAttribute('href');}},true);
