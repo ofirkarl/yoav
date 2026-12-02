@@ -192,10 +192,42 @@
     const f = await dCreate({ name, mimeType: 'application/json', parents: [await dataFolder()] }, blob); fileIds.set(name, f.id); return f;
   }
   const docName = p => 'db__' + String(p).replace(/\//g, '__') + '.json';
+
+  /* inbox: the claude.ai scheduled tasks can create files but usually can't edit ours, so they drop
+     inbox__<YYYY-MM>__<ts>.json in the data folder: {photos:[...new entries...], patch:{photos:{<id>:{...}}, mailFix, draft, drive, sent}}.
+     We merge them into periods/<YYYY-MM>, save, then rename each to merged__inbox__… so it's applied once. */
+  const PATCH_PHOTO_KEYS = ['driveId', 'drive', 'dFolder', 'dAt', 'dErr', 'amt', 'vat', 'vk', 'cur', 'et', 'svc', 'ven', 'det', 'n', 'items'];
+  async function mergeInbox(path, d) {
+    const m = /^periods\/(\d{4}-\d{2})$/.exec(path); if (!m) return d;
+    const files = (await dList("name contains 'inbox__" + m[1] + "__' and '" + (await dataFolder()) + "' in parents and trashed = false", 50))
+      .filter(f => f.name.indexOf('inbox__' + m[1] + '__') === 0).sort((a, b) => a.name < b.name ? -1 : 1);
+    if (!files.length) return d;
+    const boxes = await pool(files, 4, async f => { try { return await (await api(D + 'files/' + f.id + '?alt=media', null, true)).json(); } catch (_) { return null; } });
+    const P = d ? JSON.parse(JSON.stringify(d)) : {};
+    P.photos = P.photos || [];
+    const used = [];
+    boxes.forEach((b, i) => {
+      if (!b || typeof b !== 'object') return;
+      (Array.isArray(b.photos) ? b.photos : []).forEach(ph => {
+        if (!ph || !ph.id || P.photos.some(x => x.id === ph.id || (ph.mid && x.mid === ph.mid && x.name === ph.name))) return;
+        P.photos.push(Object.assign({ src: 'mail', ts: Date.now(), drive: null }, ph));
+      });
+      const pt = b.patch || {};
+      Object.keys(pt.photos || {}).forEach(id => { const ph = P.photos.find(x => x.id === id); if (!ph) return; PATCH_PHOTO_KEYS.forEach(k => { if (pt.photos[id][k] !== undefined) ph[k] = pt.photos[id][k]; }); });
+      if (pt.mailFix) P.mailFix = Object.assign({}, P.mailFix, pt.mailFix);
+      ['draft', 'drive', 'sent'].forEach(k => { if (pt[k]) P[k] = pt[k]; });
+      used.push(files[i]);
+    });
+    if (!used.length) return d;
+    await writeJson(docName(path), P);
+    await pool(used, 4, f => api(D + 'files/' + f.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'merged__' + f.name }) }).catch(() => {}));
+    return P;
+  }
+
   const db = {
     doc(path) {
       return {
-        async get() { const d = await readJson(docName(path)); try { if (d) localStorage.setItem('yv:doc:' + path, JSON.stringify(d)); } catch (_) {} return { exists: !!d, data: () => d }; },
+        async get() { let d = await readJson(docName(path)); try { d = await mergeInbox(path, d); } catch (e) { console.warn('inbox merge', e); } try { if (d) localStorage.setItem('yv:doc:' + path, JSON.stringify(d)); } catch (_) {} return { exists: !!d, data: () => d }; },
         async set(v) { await writeJson(docName(path), v); try { localStorage.setItem('yv:doc:' + path, JSON.stringify(v)); } catch (_) {} }
       };
     }
