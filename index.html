@@ -705,7 +705,9 @@ function appUrl(kind,url){
   try{
     if(IS_ANDROID){
       const fb=';S.browser_fallback_url='+encodeURIComponent(url)+';end';
-      if(kind==='gmail')return 'intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.google.android.gm'+fb;
+      /* Chrome refuses LAUNCHER intents from web pages (only BROWSABLE targets), so hand Gmail an https mail.google.com link it claims.
+         The #fragment (message / draft id) can't ride inside an intent URI, so Gmail opens at the inbox. */
+      if(kind==='gmail')return 'intent://mail.google.com/mail/u/0/#Intent;scheme=https;package=com.google.android.gm'+fb;
       const u=new URL(url);
       return 'intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;package=com.google.android.apps.docs'+fb;
     }
