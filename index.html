@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>יואב</title>
-<meta name="theme-color" content="#0D2B30">
+<meta name="theme-color" content="#F4F1E8">
+<meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-512.png">
@@ -565,6 +566,10 @@ h1.brand .mark{width:30px;height:30px}
 .tabbar button.on svg{stroke:var(--accent)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .send-card .send-btn{background:linear-gradient(180deg,#FBC69A,#F6B27A 55%,#E8935A);color:#2E1408}:root:not([data-theme="light"]) .ck-th i{border-color:var(--surface-solid)}}
 :root[data-theme="dark"] .send-card .send-btn{background:linear-gradient(180deg,#FBC69A,#F6B27A 55%,#E8935A);color:#2E1408}
+
+/* hero as in the mockup: clean apricot, no ring */
+.hm-hero{background:linear-gradient(160deg,#FBC69A 0%,#F6B27A 55%,#E8935A 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 18px 30px -18px rgba(232,147,90,.8)}
+.hm-hero::after{display:none}
 </style>
 </head>
 <body>
