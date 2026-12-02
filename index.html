@@ -592,13 +592,15 @@ function countOf(x){
 /* open Gmail / Drive in their phone apps instead of the web page */
 const UA=navigator.userAgent||'';const IS_ANDROID=/Android/i.test(UA),IS_IOS=/iPhone|iPad|iPod/i.test(UA);
 function appUrl(kind,url){
-  /* app links (intent:// / googledrive://) are blocked inside Claude's page frame, so links stay https */
-  return url;
+  /* app links are blocked inside a framed page (Claude); on the standalone site they open the Gmail / Drive apps */
   if(!url)return url;
+  try{if(window.top!==window.self)return url;}catch(_){return url;}
   try{
     if(IS_ANDROID){
-      const u=new URL(url);const pkg=kind==='gmail'?'com.google.android.gm':'com.google.android.apps.docs';
-      return 'intent://'+u.host+u.pathname+u.search+u.hash+'#Intent;scheme=https;package='+pkg+';S.browser_fallback_url='+encodeURIComponent(url)+';end';
+      const fb=';S.browser_fallback_url='+encodeURIComponent(url)+';end';
+      if(kind==='gmail')return 'intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.google.android.gm'+fb;
+      const u=new URL(url);
+      return 'intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;package=com.google.android.apps.docs'+fb;
     }
     if(IS_IOS){
       if(kind==='gmail')return 'googlegmail://';
@@ -1673,7 +1675,7 @@ function mailRow(e){
   const att=e.att?(e.att.length?'📎 '+e.att.map(esc).join(', '):'אין קובץ מצורף, כנראה קישור בגוף המייל'):'';
   const extra=[];
   if(!inPeriod(e)&&e.m&&e.y)extra.push('שויך ל'+HM[e.m-1]+' '+e.y);
-  if(e.url)extra.push('<a href="'+esc(e.url)+'" target="_blank" rel="noopener">פתח ב-Gmail</a>');
+  if(e.url)extra.push('<a href="'+esc(appUrl('gmail',e.url))+'" target="_blank" rel="noopener">פתח ב-Gmail</a>');
   return '<div class="mail"><input type="checkbox" id="inc-'+esc(e.id)+'" data-inc="'+esc(e.id)+'"'+(isIncluded(e)?' checked':'')+'>'+
     '<label for="inc-'+esc(e.id)+'"><button type="button" class="sub open-doc" data-act="openmail" data-id="'+esc(e.id)+'">'+esc(e.sub||'(ללא נושא)')+'</button><div class="meta">'+esc(e.name)+(att?' · '+att:'')+'</div></label>'+
     '<div class="date num">'+dm(e.date)+(fw>0?'<br><span class="chip ok">נשלח</span>':fw===-1?'<br><span class="chip warn">לבדוק</span>':'')+'</div>'+
@@ -1690,7 +1692,7 @@ function groupRows(list){
     h+='<div class="group"><div class="group-head"><input type="checkbox" id="'+gid+'" data-grp="'+esc(from)+'" data-scope="'+(inPeriod(items[0])?'in':'out')+'"'+(on===items.length?' checked':'')+'>'+
        '<label for="'+gid+'"><b>'+esc(items[0].name)+'</b> <span class="chip '+(on?'ok':'info')+' num">'+(items.length>1?on+' מתוך '+items.length:(on?'בתיק':'חשבונית אחת'))+'</span></label>'+
        '<button class="icon-btn fold" data-act="toggle" data-key="'+esc(key)+'" aria-expanded="'+open+'" aria-label="'+(open?'סגור את ':'פתח את ')+esc(items[0].name)+'">'+(open?'▾':'‹')+'</button></div>'+
-       (open?'<div class="group-body">'+items.map(mailRow).join('')+'<div class="row-btns"><button class="btn link small" data-act="annual" data-from="'+esc(from)+'">ללא מע"מ, להגשה שנתית</button><button class="btn link small muted" data-act="hide" data-from="'+esc(from)+'">הסתר את הספק הזה מהרשימה</button></div></div>':'')+'</div>';
+       (open?'<div class="group-body">'+items.map(mailRow).join('')+'<div class="row-btns"><button class="btn link small" data-act="annual" data-from="'+esc(from)+'">העבר להוצאה שנתית (ללא מע"מ)</button><button class="btn link small muted" data-act="hide" data-from="'+esc(from)+'">הסתר את הספק הזה מהרשימה</button></div></div>':'')+'</div>';
   }
   return h;
 }
@@ -1990,6 +1992,7 @@ function render(){
     h+='<button class="btn link small" data-act="toggle" data-key="cout">'+(S.show.cout?'הסתר':'הצג')+' '+cOut.length+' שהגיעו אחרי סוף התקופה</button>';
     if(S.show.cout)h+=groupRows(cOut);
   }
+  if(S.lastAnnual&&isAnnual(S.lastAnnual.from))h+='<div class="note ok row-btns"><span>'+esc(S.lastAnnual.name)+' הועבר להוצאות השנתיות.</span><button class="btn link small" data-act="unannual" data-from="'+esc(S.lastAnnual.from)+'">בטל, החזר לדו־חודשי</button></div>';
   if(own)h+='<div class="small muted num">'+own+' מסמכי הכנסה שהפקת ב-morning בתקופה. הם מכוסים בדוח ההכנסות ולא נשלחים בנפרד.</div>';
   h+='</section>';
 
@@ -2000,7 +2003,7 @@ function render(){
     S.settings.annual.forEach(f=>{
       const items=yearly.filter(e=>e.from===f);const n=items.filter(inPeriod).length;
       h+='<div class="line"><div><b>'+esc(items[0]?items[0].name:f)+'</b><div class="small muted num">'+n+' קבלות בתקופה הזו</div></div>'+
-         '<button class="btn link small" data-act="unannual" data-from="'+esc(f)+'">החזר לדו־חודשי</button></div>';
+         '<button class="btn link small" data-act="unannual" data-from="'+esc(f)+'">החזר להוצאה דו־חודשית</button></div>';
     });
     h+='<button class="btn primary" data-act="yearsend"'+((!S.caps.mcp||S.busy.year)?' disabled':'')+'>'+(S.busy.year?esc(S.busy.year):'אסוף את קבלות '+p.y+' (1.1 עד 31.12) וצור מייל שנתי')+'</button>'+
        (S.msg.yearOk?'<div class="note ok">'+esc(S.msg.yearOk)+'</div>':'')+(S.msg.year?'<div class="note bad">'+esc(S.msg.year)+'</div>':'')+
@@ -2058,9 +2061,9 @@ document.addEventListener('click',async ev=>{
     S.settings.autoSenders=(S.settings.autoSenders||[]).filter(x=>x!==f);saveSettings();render();
   }
   else if(a==='annual'){
-    const f=b.dataset.from;const set=new Set(S.settings.annual||[]);set.add(f);S.settings.annual=[...set];saveSettings();render();
+    const f=b.dataset.from;const set=new Set(S.settings.annual||[]);set.add(f);S.settings.annual=[...set];const em=S.P.emails.find(x=>x.from===f);S.lastAnnual={from:f,name:em?em.name:f};saveSettings();render();
   }
-  else if(a==='unannual'){S.settings.annual=(S.settings.annual||[]).filter(x=>x!==b.dataset.from);saveSettings();render();}
+  else if(a==='unannual'){if(S.lastAnnual&&S.lastAnnual.from===b.dataset.from)S.lastAnnual=null;S.settings.annual=(S.settings.annual||[]).filter(x=>x!==b.dataset.from);saveSettings();render();}
   else if(a==='unhide'){S.settings.hidden=(S.settings.hidden||[]).filter(x=>x!==b.dataset.from);saveSettings();render();}
   else if(a==='shootstart')shootStart();
   else if(a==='fab')shootSheet();
@@ -2075,7 +2078,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='shootfor'){S.shootCat=b.dataset.cat;$('modal').hidden=true;shootStart();}
   else if(a==='shootmore')shootOpen();
   else if(a==='camsnap')camSnap();
-  else if(a==='openmail'){const e=S.P.emails.find(x=>x.id===b.dataset.id);if(e){const ph=S.P.photos.find(x=>x.mid===e.id);if(ph)viewPhoto(ph.id);else{const u=e.url||('https://mail.google.com/mail/u/0/#all/'+(e.tid||e.id));window.open(u,'_blank','noopener');}}}
+  else if(a==='openmail'){const e=S.P.emails.find(x=>x.id===b.dataset.id);if(e){const ph=S.P.photos.find(x=>x.mid===e.id);if(ph)viewPhoto(ph.id);else{const u=appUrl('gmail',e.url||('https://mail.google.com/mail/u/0/#all/'+(e.tid||e.id)));if(/^intent:/.test(u))location.href=u;else window.open(u,'_blank','noopener');}}}
   else if(a==='typefilter'){S.typeFilter=(S.typeFilter===b.dataset.t)?'':b.dataset.t;render();}
   else if(a==='camundo')camUndo();
   else if(a==='camtorch')camTorch();
@@ -2153,5 +2156,6 @@ render();
 })();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script>document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="intent:"]');if(a){e.preventDefault();location.href=a.getAttribute('href');}},true);</script>
 </body>
 </html>
