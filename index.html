@@ -280,6 +280,17 @@ h2{font-family:var(--body);font-size:17px}
 .vh-acts{display:flex;gap:4px}
 .vbody{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;align-items:center}
 .vbody .vimg,.vbody .vpage{width:100%;height:auto;max-height:none;border-radius:8px;background:#fff}
+.mv-body{align-items:stretch}
+.mv-meta{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.mv-text{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext;font-size:15px;line-height:1.6;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.mv-text a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.mv-atts{display:flex;flex-direction:column;gap:8px}
+.mv-att{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.mv-att .nm{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
+.mv-prev{display:flex;flex-direction:column;gap:8px}
+.mv-prev:empty{display:none}
+.mv-prev img,.mv-prev canvas{width:100%;height:auto;border-radius:8px;background:#fff}
+.mv-foot{display:flex;justify-content:center}
 .fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
 .fld input,.fld select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:15px;padding:0 12px}
 
@@ -1784,7 +1795,7 @@ function mailRow(e){
   const att=e.att?(e.att.length?'📎 '+e.att.map(esc).join(', '):'אין קובץ מצורף, כנראה קישור בגוף המייל'):'';
   const extra=[];
   if(!inPeriod(e)&&e.m&&e.y)extra.push('שויך ל'+HM[e.m-1]+' '+e.y);
-  if(e.url)extra.push('<a href="'+esc(appUrl('gmail',e.url))+'" target="_blank" rel="noopener">פתח ב-Gmail</a>');
+  extra.push('<button type="button" class="link-in" data-act="viewmail" data-id="'+esc(e.id)+'">הצג את המייל</button>');
   return '<div class="mail"><input type="checkbox" id="inc-'+esc(e.id)+'" data-inc="'+esc(e.id)+'"'+(isIncluded(e)?' checked':'')+'>'+
     '<label for="inc-'+esc(e.id)+'"><button type="button" class="sub open-doc" data-act="openmail" data-id="'+esc(e.id)+'">'+esc(e.sub||'(ללא נושא)')+'</button><div class="meta">'+esc(e.name)+(att?' · '+att:'')+'</div></label>'+
     '<div class="date num">'+dm(e.date)+(fw>0?'<br><span class="chip ok">נשלח</span>':fw===-1?'<br><span class="chip warn">לבדוק</span>':'')+'</div>'+
@@ -1884,6 +1895,64 @@ function viewPhoto(id){
     blobOf(x.id).then(b=>renderPdfPages(b,w,30,c=>{if(!$('vbody'))return;if(first){body.innerHTML='';first=false;}c.className='vpage';body.appendChild(c);}))
       .catch(()=>{const bd=$('vbody');if(bd)bd.innerHTML='<div class="note bad">לא הצלחתי להציג את הקובץ. נסה שוב.</div>';});
   }
+}
+/* ---------- one mail, shown inside the app (the Gmail app can't be opened from a web page) ---------- */
+function linkify(t){return esc(t).replace(/https?:\/\/[^\s<>"']+/g,u=>{const c=u.replace(/[).,;:!?]+$/,'');return '<a href="'+c+'" target="_blank" rel="noopener">'+c+'</a>'+u.slice(c.length);});}
+function mailAttRow(e,a,i){
+  const inBag=S.P.photos.some(ph=>ph.mid===e.id&&ph.name===a.filename.slice(0,80));
+  return '<div class="mv-att"><span class="nm">📎 '+esc(a.filename)+'</span>'+
+    (isDoc(a)?'<button class="btn small" data-act="mailatt" data-id="'+esc(e.id)+'" data-i="'+i+'">הצג</button>':'')+
+    (isDoc(a)?(inBag?'<span class="chip ok">✓ בתיק</span>':'<button class="btn small primary" data-act="mailadd" data-id="'+esc(e.id)+'" data-i="'+i+'">הוסף לתיק</button>'):'')+
+    '</div><div class="mv-prev" id="mvp-'+i+'"></div>';
+}
+function renderMailAtts(e){
+  const box=$('mv-atts');if(!box)return;const list=attMeta.get(e.id)||[];
+  box.innerHTML=list.map((a,i)=>mailAttRow(e,a,i)).join('');
+}
+async function viewMail(id){
+  const e=S.P.emails.find(x=>x.id===id);if(!e)return;
+  const m=$('modal');const d=new Date(e.date);
+  const when=isNaN(d)?'':d.toLocaleString('he-IL',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  m.innerHTML='<div class="box viewer" data-mail="'+esc(e.id)+'"><div class="sheet-head"><b>'+esc(e.sub||'(ללא נושא)')+'</b><span class="vh-acts"><button class="icon-btn fold" data-act="sheetclose" aria-label="סגור">✕</button></span></div>'+
+    '<div class="vbody mv-body"><div class="mv-meta"><span><b>'+esc(e.name)+'</b> · '+esc(e.from)+'</span><span class="num">'+esc(when)+'</span></div>'+
+    '<div class="mv-atts" id="mv-atts"></div>'+
+    '<div class="mv-text" id="mv-text"><span class="rc-st small"><span class="spin" aria-hidden="true"></span>טוען את המייל</span></div>'+
+    (e.url?'<div class="mv-foot"><a class="btn link small" href="'+esc(e.url)+'" target="_blank" rel="noopener">פתח ב-Gmail</a></div>':'')+'</div></div>';
+  m.hidden=false;
+  try{
+    const p=await gmail('get_thread',{threadId:e.tid||e.id,messageFormat:'PLAIN_TEXT'},true);
+    const msg=(p.messages||[]).find(x=>x.id===e.id)||(p.messages||[])[0]||{};
+    const named=(msg.attachments||[]).filter(a=>a&&a.filename&&!a.inline).map(a=>({id:a.id,filename:String(a.filename),mimeType:String(a.mimeType||'')}));
+    attMeta.set(e.id,named);
+    if(!$('modal').querySelector('[data-mail="'+e.id+'"]'))return;
+    const body=cleanBody(msg.plaintextBody||msg.snippet||e.snip||'');
+    $('mv-text').innerHTML=body?linkify(body):'<span class="muted">אין טקסט במייל.</span>';
+    renderMailAtts(e);
+  }catch(err){const t=$('mv-text');if(t)t.innerHTML='<div class="note bad">לא הצלחתי לטעון את המייל. '+esc(errText(err))+'</div>';}
+}
+async function previewMailAtt(id,i){
+  const e=S.P.emails.find(x=>x.id===id);const a=(attMeta.get(id)||[])[i];const box=$('mvp-'+i);if(!e||!a||!box)return;
+  if(box.childElementCount){box.innerHTML='';return;}
+  box.innerHTML='<span class="rc-st small"><span class="spin" aria-hidden="true"></span>טוען את הקובץ</span>';
+  try{
+    const blob=await downloadAttachment(e,a);if(!blob)throw new Error('empty');
+    if(blob.type==='application/pdf'){let first=true;const w=Math.min(1400,Math.round((box.clientWidth||360)*(window.devicePixelRatio||1)));
+      await renderPdfPages(blob,w,30,c=>{if(first){box.innerHTML='';first=false;}box.appendChild(c);});}
+    else{box.innerHTML='';const im=document.createElement('img');im.alt=a.filename;im.src=URL.createObjectURL(blob);box.appendChild(im);}
+  }catch(_){box.innerHTML='<div class="note bad">לא הצלחתי להציג את הקובץ. נסה שוב.</div>';}
+}
+async function addMailAtt(id,i){
+  const e=S.P.emails.find(x=>x.id===id);const a=(attMeta.get(id)||[])[i];if(!e||!a||!S.caps.assets)return;
+  const btn=document.querySelector('[data-act="mailadd"][data-id="'+id+'"][data-i="'+i+'"]');if(btn){btn.disabled=true;btn.textContent='מוסיף…';}
+  try{
+    const blob=await downloadAttachment(e,a);if(!blob)throw new Error('empty');
+    const isPdf=blob.type==='application/pdf';const up=isPdf?blob:await shrink(blob);
+    const r=await S.caps.assets.upload(up,{type:isPdf?'application/pdf':'image/jpeg'});
+    const ph={id:r.id,kind:isPdf?'pdf':'img',cat:e.v||'other',name:a.filename.slice(0,80),ts:Date.now(),size:r.sizeBytes||up.size,mid:e.id,src:'mail'};
+    S.P.photos.push(ph);e.inc=true;savePeriod();
+    if(btn&&btn.isConnected)btn.outerHTML='<span class="chip ok">✓ בתיק</span>';render();
+    (async()=>{try{if(S.caps.sample)await readWithRetry(ph,up);await sendPhotoToDrive(ph,up);}catch(_){}render();})();
+  }catch(_){if(btn){btn.disabled=false;btn.textContent='נסה שוב';}}
 }
 function editPhoto(id){
   const x=S.P.photos.find(p=>p.id===id);if(!x)return;
@@ -2298,7 +2367,10 @@ document.addEventListener('click',async ev=>{
   else if(a==='shootfor'){S.shootCat=b.dataset.cat;$('modal').hidden=true;shootStart();}
   else if(a==='shootmore')shootOpen();
   else if(a==='camsnap')camSnap();
-  else if(a==='openmail'){const e=S.P.emails.find(x=>x.id===b.dataset.id);if(e){const ph=S.P.photos.find(x=>x.mid===e.id);if(ph)viewPhoto(ph.id);else{const u=appUrl('gmail',e.url||('https://mail.google.com/mail/u/0/#all/'+(e.tid||e.id)));if(/^intent:/.test(u))location.href=u;else window.open(u,'_blank','noopener');}}}
+  else if(a==='openmail'){const e=S.P.emails.find(x=>x.id===b.dataset.id);if(e){const ph=S.P.photos.find(x=>x.mid===e.id);if(ph)viewPhoto(ph.id);else viewMail(e.id);}}
+  else if(a==='viewmail')viewMail(b.dataset.id);
+  else if(a==='mailatt')previewMailAtt(b.dataset.id,+b.dataset.i);
+  else if(a==='mailadd')addMailAtt(b.dataset.id,+b.dataset.i);
   else if(a==='typefilter'){S.typeFilter=(S.typeFilter===b.dataset.t)?'':b.dataset.t;render();}
   else if(a==='camundo')camUndo();
   else if(a==='camtorch')camTorch();
