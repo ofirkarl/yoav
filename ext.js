@@ -27,30 +27,51 @@
       '#yvGate .yvg-card{max-width:380px;width:100%;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}#yvGate h1{margin:0;color:#F1F0E6;font:600 40px Fredoka,Rubik,sans-serif}#yvGate p{margin:0;color:#A6BDB8;line-height:1.6}' +
       '#yvGate button{width:100%;height:56px;border:0;border-radius:999px;font:600 17px Rubik,sans-serif;color:#2E1408;background:linear-gradient(180deg,#FBC69A,#F6B27A 55%,#E8935A);box-shadow:0 14px 28px -12px rgba(232,147,90,.65)}';
     document.head.appendChild(st); document.body.appendChild(g);
-    g.querySelector('#yvgBtn').onclick = signIn;
+    g.querySelector('#yvgBtn').onclick = () => signIn();
     return g;
   }
-  async function signIn() {
+  let renewing = false;
+  async function signIn(silent) {
+    silent = silent === true;
     await gis();
     if (!tc) tc = google.accounts.oauth2.initTokenClient({
       client_id: CFG.CLIENT_ID, scope: SCOPES,
+      login_hint: localStorage.getItem('yv:email') || undefined,
       callback: r => {
+        renewing = false;
         if (r && r.access_token) {
           tok = r.access_token; exp = Date.now() + (r.expires_in || 3600) * 1000;
           try { localStorage.setItem('yv:tok', JSON.stringify({ t: tok, exp })); localStorage.setItem('yv:ok', '1'); } catch (_) {}
           const g = document.getElementById('yvGate'); if (g) g.remove();
           const w = waiters; waiters = []; w.forEach(f => f(tok));
+          rememberEmail();
         } else { const m = document.getElementById('yvgMsg'); if (m) m.textContent = 'ההתחברות לא הושלמה. נסה שוב.'; }
       },
-      error_callback: () => { const m = document.getElementById('yvgMsg'); if (m) m.textContent = 'החלון של Google נסגר. לחץ שוב כדי להתחבר.'; }
+      error_callback: () => { renewing = false; const m = document.getElementById('yvgMsg'); if (m && document.getElementById('yvGate')) m.textContent = 'החלון של Google נסגר. לחץ שוב כדי להתחבר.'; }
     });
+    renewing = true;
     tc.requestAccessToken({ prompt: localStorage.getItem('yv:ok') ? '' : 'consent' });
   }
+  /* The account's address, so Google renews the token without asking which account. */
+  async function rememberEmail() {
+    if (localStorage.getItem('yv:email')) return;
+    try { const r = await fetch(G + 'profile', { headers: { Authorization: 'Bearer ' + tok } }); if (r.ok) { const p = await r.json(); if (p.emailAddress) localStorage.setItem('yv:email', p.emailAddress); } } catch (_) {}
+  }
+  /* Google gives a browser app a 1-hour token and renews it only from a tap (a popup needs one).
+     So in the last 10 minutes of the hour, the next tap anywhere in the app renews it quietly:
+     the Google window opens and closes on its own, and the sign-in screen does not come up. */
+  document.addEventListener('click', e => {
+    if (renewing || !localStorage.getItem('yv:ok')) return;
+    if (e.target && e.target.closest && e.target.closest('#yvGate')) return;
+    if (tok && Date.now() < exp - 10 * 60000) return;
+    signIn(true);
+  }, true);
   function token() {
     if (valid()) return Promise.resolve(tok);
     return new Promise(res => {
       waiters.push(res);
-      const show = () => gateEl();
+      /* while a quiet renewal is running, give it a few seconds before showing the sign-in screen */
+      const show = () => { if (renewing) setTimeout(() => { if (!valid()) gateEl(); }, 5000); else gateEl(); };
       if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
     });
   }
