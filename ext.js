@@ -30,44 +30,97 @@
     g.querySelector('#yvgBtn').onclick = () => signIn();
     return g;
   }
-  let renewing = false;
+  /* Two ways to stay signed in:
+     1. With the yoav-auth server (CFG.AUTH_URL, on Supabase): signing in once gives an encrypted
+        refresh token kept in this browser, and the server swaps it for a new 1-hour token whenever
+        needed, with no taps and no Google window.
+     2. Without it (server not set up yet): Google's browser-only token, renewed on the next tap
+        in the last 10 minutes of the hour. */
+  const AUTH = CFG.AUTH_URL || '';
+  let renewing = false, cc = null, refreshing = null, isReady = false, timer = 0;
+  if (AUTH) fetch(AUTH).then(r => r.json()).then(j => { isReady = !!j.ready; }).catch(() => {});
+  const gateMsg = t => { const m = document.getElementById('yvgMsg'); if (m && document.getElementById('yvGate')) m.textContent = t; };
+  function setTok(t, sec) {
+    tok = t; exp = Date.now() + (sec || 3600) * 1000;
+    try { localStorage.setItem('yv:tok', JSON.stringify({ t: tok, exp })); localStorage.setItem('yv:ok', '1'); } catch (_) {}
+    const g = document.getElementById('yvGate'); if (g) g.remove();
+    const w = waiters; waiters = []; w.forEach(f => f(tok));
+    rememberEmail(); schedule();
+  }
+  /* renew 5 minutes before the hour is up, and again whenever the app comes back to the screen */
+  function schedule() {
+    clearTimeout(timer);
+    if (!localStorage.getItem('yv:rt')) return;
+    timer = setTimeout(refresh, Math.max(0, exp - Date.now() - 5 * 60000));
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !valid()) refresh(); });
+  function refresh() {
+    const rt = localStorage.getItem('yv:rt');
+    if (!AUTH || !rt) return Promise.resolve(false);
+    if (refreshing) return refreshing;
+    refreshing = fetch(AUTH, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'refresh', rt }) })
+      .then(async r => {
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.access_token) { setTok(j.access_token, j.expires_in); return true; }
+        if (r.status === 401) { try { localStorage.removeItem('yv:rt'); } catch (_) {} }
+        return false;
+      })
+      .catch(() => false)
+      .finally(() => { refreshing = null; });
+    return refreshing;
+  }
   async function signIn(silent) {
     silent = silent === true;
     await gis();
+    if (isReady && !silent) return codeSignIn();
     if (!tc) tc = google.accounts.oauth2.initTokenClient({
       client_id: CFG.CLIENT_ID, scope: SCOPES,
       login_hint: localStorage.getItem('yv:email') || undefined,
       callback: r => {
         renewing = false;
-        if (r && r.access_token) {
-          tok = r.access_token; exp = Date.now() + (r.expires_in || 3600) * 1000;
-          try { localStorage.setItem('yv:tok', JSON.stringify({ t: tok, exp })); localStorage.setItem('yv:ok', '1'); } catch (_) {}
-          const g = document.getElementById('yvGate'); if (g) g.remove();
-          const w = waiters; waiters = []; w.forEach(f => f(tok));
-          rememberEmail();
-        } else { const m = document.getElementById('yvgMsg'); if (m) m.textContent = 'ההתחברות לא הושלמה. נסה שוב.'; }
+        if (r && r.access_token) setTok(r.access_token, r.expires_in);
+        else gateMsg('ההתחברות לא הושלמה. נסה שוב.');
       },
-      error_callback: () => { renewing = false; const m = document.getElementById('yvgMsg'); if (m && document.getElementById('yvGate')) m.textContent = 'החלון של Google נסגר. לחץ שוב כדי להתחבר.'; }
+      error_callback: () => { renewing = false; gateMsg('החלון של Google נסגר. לחץ שוב כדי להתחבר.'); }
     });
     renewing = true;
     tc.requestAccessToken({ prompt: localStorage.getItem('yv:ok') ? '' : 'consent' });
   }
-  /* The account's address, so Google renews the token without asking which account. */
+  function codeSignIn() {
+    if (!cc) cc = google.accounts.oauth2.initCodeClient({
+      client_id: CFG.CLIENT_ID, scope: SCOPES, ux_mode: 'popup',
+      login_hint: localStorage.getItem('yv:email') || undefined,
+      callback: async r => {
+        if (!r || !r.code) { gateMsg('ההתחברות לא הושלמה. נסה שוב.'); return; }
+        gateMsg('מתחבר…');
+        try {
+          const x = await fetch(AUTH, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'exchange', code: r.code }) });
+          const j = await x.json().catch(() => ({}));
+          if (j.access_token) { try { if (j.rt) localStorage.setItem('yv:rt', j.rt); } catch (_) {} setTok(j.access_token, j.expires_in); }
+          else if (j.retry) gateMsg('עוד צעד אחד: לחץ שוב "התחבר עם Google" ואשר את הגישה. מעכשיו זה יישאר מחובר.');
+          else gateMsg('ההתחברות לא הושלמה (' + (j.error || x.status) + '). נסה שוב.');
+        } catch (_) { gateMsg('אין חיבור לשרת ההתחברות. בדוק את האינטרנט ונסה שוב.'); }
+      },
+      error_callback: () => gateMsg('החלון של Google נסגר. לחץ שוב כדי להתחבר.')
+    });
+    cc.requestCode();
+  }
+  /* The account's address, so Google does not ask which account to use. */
   async function rememberEmail() {
     if (localStorage.getItem('yv:email')) return;
     try { const r = await fetch(G + 'profile', { headers: { Authorization: 'Bearer ' + tok } }); if (r.ok) { const p = await r.json(); if (p.emailAddress) localStorage.setItem('yv:email', p.emailAddress); } } catch (_) {}
   }
-  /* Google gives a browser app a 1-hour token and renews it only from a tap (a popup needs one).
-     So in the last 10 minutes of the hour, the next tap anywhere in the app renews it quietly:
-     the Google window opens and closes on its own, and the sign-in screen does not come up. */
+  /* Way 2 only: Google renews a browser-only token just from a tap (it needs a popup), so in the last
+     10 minutes of the hour the next tap anywhere renews it quietly (the Google window opens and closes). */
   document.addEventListener('click', e => {
-    if (renewing || !localStorage.getItem('yv:ok')) return;
+    if (isReady || renewing || !localStorage.getItem('yv:ok')) return;
     if (e.target && e.target.closest && e.target.closest('#yvGate')) return;
     if (tok && Date.now() < exp - 10 * 60000) return;
     signIn(true);
   }, true);
-  function token() {
-    if (valid()) return Promise.resolve(tok);
+  async function token() {
+    if (valid()) return tok;
+    if (await refresh() && valid()) return tok;
     return new Promise(res => {
       waiters.push(res);
       /* while a quiet renewal is running, give it a few seconds before showing the sign-in screen */
@@ -75,6 +128,7 @@
       if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
     });
   }
+  schedule();
 
   /* ---------------- http ---------------- */
   async function api(url, opt, raw) {
