@@ -1106,7 +1106,11 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 async function rereadPhotos(){
   if(S.busy.det||!S.caps.sample)return;
   const list=S.P.photos.filter(x=>(x.det||0)<3);
-  for(let i=0;i<list.length;i++){S.busy.det='קורא סוג ומע"מ '+(i+1)+'/'+list.length;render();try{await extractPhoto(list[i]);}catch(e){S.msg.det=sampleErr(e);break;}}
+  /* each receipt keeps its own result, so the card shows why the one that failed failed */
+  for(let i=0;i<list.length;i++){const x=list[i];S.busy.det='קורא סוג ומע"מ '+(i+1)+'/'+list.length;render();
+    try{await extractPhoto(x);if((x.det||0)>=3)delete x.xErr;else x.xErr='הקריאה לא החזירה סכום';}
+    catch(e){x.xErr=e&&e.code?sampleErr(e):String((e&&e.message)||e);if(e&&(e.code==='not_granted'||e.code==='rate_limited'))break;}
+    savePeriod();}
   S.busy.det='';render();
 }
 async function extractAll(){
@@ -2182,11 +2186,11 @@ function renderReceipts(){
     if(!opts.some(o=>o.id===S.shootCat))S.shootCat='other';
     h+='<section class="card rc"><div class="rc-row">'+
        '<label class="btn rc-up'+(dis?' is-dis':'')+'" for="fileInput" data-upcat="">'+ICON.up+'<span>העלה קובץ</span></label></div>'+
-       '<label class="rc-cat"><span class="small muted">שייך ל</span><select id="rcCat" aria-label="שיוך הקבלה">'+opts.map(o=>'<option value="'+esc(o.id)+'"'+(S.shootCat===o.id?' selected':'')+'>'+esc(o.label)+'</option>').join('')+'</select></label>';
+       '<label class="rc-cat"><span class="small muted">קבלה חדשה תשויך ל</span><select id="rcCat" aria-label="שיוך הקבלה">'+opts.map(o=>'<option value="'+esc(o.id)+'"'+(S.shootCat===o.id?' selected':'')+'>'+esc(o.label)+'</option>').join('')+'</select></label>';
     const failed=ph.filter(x=>!x.drive&&!isLater(x));
     if(failed.length&&!S.busy.photo)h+='<div class="soft-note"><span>'+failed.length+(failed.length===1?' קובץ עוד לא נשמר':' קבצים עוד לא נשמרו')+' ב-Drive. זה לא דחוף, הם בטלפון ובתיק.</span><button class="btn link small" data-act="retrydrive" data-id="">שמור עכשיו</button></div>';
     const unread=S.busy.det?[]:ph.filter(x=>(x.det||0)<3&&x.xErr);
-    if(unread.length)h+='<div class="pending"><b>'+unread.length+(unread.length===1?' קבלה בלי סכום ומע״מ':' קבלות בלי סכום ומע״מ')+'</b>'+unread.map(x=>'<div class="small">'+esc(phTitle(x))+': '+esc(x.xErr)+'</div>').join('')+'<div class="small muted">אנסה שוב לבד כשתחזור לאפליקציה.</div><button class="btn small" data-act="reread">קרא עכשיו</button></div>';
+    if(unread.length)h+='<div class="pending"><b>'+unread.length+(unread.length===1?' קבלה בלי סכום ומע״מ':' קבלות בלי סכום ומע״מ')+'</b>'+unread.map(x=>'<div class="small">'+esc(phTitle(x))+': '+esc(x.xErr)+'</div>').join('')+'<div class="small muted">אנסה שוב לבד כשתחזור לאפליקציה. אפשר גם ללחוץ על העיפרון בקבלה ולהזין סכום ושיוך ידנית.</div><button class="btn small" data-act="reread">קרא עכשיו</button></div>';
     if(ph.length){
       h+='<div class="rc-st small"><span class="num">'+ph.length+'</span> בתיק'+
          (inD?'<span class="ck on">✓ '+inD+' ב-Drive</span>':'')+(lat.length?'<span class="ck">'+lat.length+' מהמייל יעלו ל-Drive ב-8</span>':'')+'</div>'+
