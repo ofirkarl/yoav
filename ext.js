@@ -28,6 +28,7 @@
       '#yvGate button{width:100%;height:56px;border:0;border-radius:999px;font:600 17px Rubik,sans-serif;color:#2E1408;background:linear-gradient(180deg,#FBC69A,#F6B27A 55%,#E8935A);box-shadow:0 14px 28px -12px rgba(232,147,90,.65)}';
     document.head.appendChild(st); document.body.appendChild(g);
     g.querySelector('#yvgBtn').onclick = () => signIn();
+    checkReady();
     return g;
   }
   /* Two ways to stay signed in:
@@ -38,7 +39,11 @@
         in the last 10 minutes of the hour. */
   const AUTH = CFG.AUTH_URL || '';
   let renewing = false, cc = null, refreshing = null, isReady = false, timer = 0;
-  if (AUTH) fetch(AUTH).then(r => r.json()).then(j => { isReady = !!j.ready; }).catch(() => {});
+  /* ask the server whether it is set up: on load, whenever the app comes back to the screen, and when
+     the sign-in screen shows (so a page left open from before the server was ready still uses it) */
+  function checkReady() { if (AUTH && !isReady) fetch(AUTH).then(r => r.json()).then(j => { isReady = !!j.ready; }).catch(() => {}); }
+  checkReady();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkReady(); });
   const gateMsg = t => { const m = document.getElementById('yvgMsg'); if (m && document.getElementById('yvGate')) m.textContent = t; };
   function setTok(t, sec) {
     tok = t; exp = Date.now() + (sec || 3600) * 1000;
