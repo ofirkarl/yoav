@@ -1004,6 +1004,7 @@ function sampleErr(e){
   if(c==='not_granted'||c==='sampling_disabled'||c==='capability_disabled'||c==='not_declared')return 'אין מפתח Gemini לקריאת סכומים. אפשר להזין סכום ושירות ידנית בכל שורה.';
   if(c==='rate_limited')return 'הגעת למגבלת השימוש ב-Gemini כרגע. נסה שוב מאוחר יותר או הזן ידנית.';
   if(c==='session_expired')return 'צריך להתחבר מחדש ל-Google ואז לנסות שוב.';
+  if(c==='busy')return 'Gemini עמוס כרגע אצל Google. אנסה שוב לבד בעוד כמה דקות, או הזן ידנית.';
   if(c==='network')return 'אין חיבור לאינטרנט. אנסה שוב כשיהיה.';
   /* the technical reason, so a screenshot says what went wrong */
   const why=(e&&e.message)?String(e.message).slice(0,140):(c||'');

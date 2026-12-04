@@ -369,18 +369,19 @@
       const c = await conf(); if (!c.geminiKey) throw { code: 'not_granted' };
       const parts = [{ text: prompt + '\n\nהחזר JSON תקין בלבד.' }];
       for (const b of ((o && o.images) || [])) parts.push({ inline_data: { mime_type: b.type || 'image/jpeg', data: await blobToB64(b) } });
+      /* the saved model first; when Google says it is busy (503/500/429), the other Flash models */
       let model = c.geminiModel || 'gemini-2.5-flash';
-      let r;
-      for (let k = 0; k < 3; k++) {
-        if (k && r && r.status === 404) model = await repickModel(c);
-        r = await nativeFetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.geminiKey }, body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }) }).catch(() => null);
-        if (r && r.ok) break;
-        if (r && r.status === 404 && k === 0) continue; // the saved model was retired: pick a current one
-        if (r && r.status !== 429 && r.status < 500) break;
-        await sleep(2500 * (k + 1));
+      const body = JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } });
+      const call = m => nativeFetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.geminiKey }, body }).catch(() => null);
+      const busy = r => r && (r.status === 429 || r.status >= 500);
+      let r = await call(model);
+      if (r && r.status === 404) { model = await repickModel(c); r = await call(model); }
+      if (!r || busy(r)) { await sleep(2500); r = await call(model); }
+      if (!r || busy(r)) {
+        for (const alt of await altModels(c, model)) { r = await call(alt); if (r && !busy(r)) break; await sleep(1000); }
       }
       if (!r) throw { code: 'network' };
-      if (r.status === 429) throw { code: 'rate_limited' };
+      if (busy(r)) throw { code: r.status === 429 ? 'rate_limited' : 'busy' };
       if (!r.ok) { let m = ''; try { m = ((await r.json()).error || {}).message || ''; } catch (_) {} throw { code: 'tool_error', message: 'Gemini ' + r.status + (m ? ': ' + m.slice(0, 120) : '') }; }
       const j = await r.json();
       const t = (((j.candidates || [])[0] || {}).content || {}).parts || [];
@@ -391,6 +392,17 @@
   };
 
 
+  /* other Flash models this key can use, newest first, for when the saved one is overloaded */
+  let altP = null;
+  async function altModels(c, skip) {
+    altP = altP || nativeFetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': c.geminiKey } })
+      .then(t => t && t.ok ? t.json() : {}).then(j => (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace('models/', '')))
+      .catch(() => { altP = null; return []; });
+    const ms = await altP;
+    const ver = n => parseFloat((n.match(/gemini-([\d.]+)/) || [])[1] || 0);
+    const flash = ms.filter(n => /^gemini-[\d.]+-flash(-lite)?$/.test(n)).sort((a, b) => ver(b) - ver(a) || (a.includes('lite') ? 1 : -1));
+    return ['gemini-flash-latest', 'gemini-flash-lite-latest'].filter(n => ms.includes(n)).concat(flash).filter((n, i, a) => n !== skip && a.indexOf(n) === i).slice(0, 4);
+  }
   /* Google retires Gemini models; when the saved one is gone, take the newest Flash model the key can use. */
   async function repickModel(c) {
     const t = await nativeFetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': c.geminiKey } }).catch(() => null);
