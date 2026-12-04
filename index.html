@@ -1055,6 +1055,14 @@ async function extractPhoto(ph,blob){
     const r=await sample.json(PHOTO_PROMPT+(imgs.length>per?' (זה חלק '+(i/per+1)+' מתוך '+Math.ceil(imgs.length/per)+' של אותו קובץ; החזר רק את הקבלות שבחלק הזה.)':''),{images:imgs.slice(i,i+per)});
     if(r&&typeof r==='object')parts.push(r);
   }
+  /* Gemini sometimes answers with a list of receipts, or wraps the object in one key: bring it to one object */
+  for(let i=0;i<parts.length;i++){
+    let q=parts[i];
+    if(!Array.isArray(q)){const ks=Object.keys(q);if(ks.length===1&&q[ks[0]]&&typeof q[ks[0]]==='object'&&!('amount' in q))q=q[ks[0]];}
+    if(Array.isArray(q)){const rs=q.filter(x=>x&&typeof x==='object');
+      q=rs.length===1?Object.assign({},rs[0]):Object.assign({},rs[0]||{},{receipts:rs,amount:rs.every(x=>typeof x.amount==='number')?rs.reduce((a,x)=>a+x.amount,0):null,vat:rs.every(x=>typeof x.vat==='number')?rs.reduce((a,x)=>a+x.vat,0):null});}
+    parts[i]=q;
+  }
   if(!parts.length)throw {message:'לא התקבלה תשובה מהקריאה'};
   const r=Object.assign({},parts[0]);
   const num=v=>typeof v==='number'&&isFinite(v)?v:null;
@@ -1073,9 +1081,11 @@ async function extractPhoto(ph,blob){
   ph.items=items.length>1?items:null;ph.n=Math.max(1,items.length||1);
   if(ph.cat==='other'){const g=autoCat(ph);if(g)ph.cat=g;}
   const mm=parseInt(r.month,10),yy=parseInt(r.year,10);if(mm>=1&&mm<=12){ph.dm=mm;if(yy>2000&&yy<2100)ph.dy=yy;}if(!ph.m&&(mm===S.p.m1||mm===S.p.m1+1))ph.m=mm;
-  ph.det=3;
+  ph.det=(ph.amt==null&&!ph.ven)?2:3; /* nothing read: keep it on the to-read list */
   savePeriod();
 }
+/* still needs reading; also catches receipts an earlier version marked read with nothing in them */
+function unread(x){if((x.det||0)===3&&x.amt==null&&!x.ven&&!x.svc&&!x.man)x.det=2;return (x.det||0)<3;}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 /* read amount/VAT; a fresh camera return often finds the connection still waking up, so try again before giving up */
 async function readWithRetry(ph,blob){
@@ -1093,7 +1103,7 @@ function scheduleHeal(ms){clearTimeout(HEAL.t);HEAL.t=setTimeout(heal,ms||20000)
 async function heal(){
   if(HEAL.busy||S.busy.photo||S.busy.det||S.lock.period||HEAL.runs>=4)return;
   const needDrive=S.P.photos.filter(x=>!x.drive&&!isLater(x));
-  const needRead=S.caps.sample?S.P.photos.filter(x=>(x.det||0)<3):[];
+  const needRead=S.caps.sample?S.P.photos.filter(x=>unread(x)):[];
   if(!needDrive.length&&!needRead.length)return;
   HEAL.busy=true;HEAL.runs++;
   try{
@@ -1101,12 +1111,12 @@ async function heal(){
     S.busy.det='';
     for(const x of needDrive){S.busy.photo='משלים שמירה ב-Drive';render();try{const b=await blobOf(x.id);await photoToDrive(x,b,S.p);}catch(e){x.dErr=driveErr(e);x.drive=null;}savePeriod();}
   }finally{S.busy.photo='';S.busy.det='';HEAL.busy=false;render();}
-  if(S.P.photos.some(x=>(!x.drive&&!isLater(x))||(S.caps.sample&&(x.det||0)<3)))scheduleHeal(60000);
+  if(S.P.photos.some(x=>(!x.drive&&!isLater(x))||(S.caps.sample&&unread(x))))scheduleHeal(60000);
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.ready)scheduleHeal(1500);});
 async function rereadPhotos(){
   if(S.busy.det||!S.caps.sample)return;
-  const list=S.P.photos.filter(x=>(x.det||0)<3);
+  const list=S.P.photos.filter(x=>unread(x));
   /* each receipt keeps its own result, so the card shows why the one that failed failed */
   for(let i=0;i<list.length;i++){const x=list[i];S.busy.det='קורא סוג ומע"מ '+(i+1)+'/'+list.length;render();
     try{await extractPhoto(x);if((x.det||0)>=3)delete x.xErr;else x.xErr='הקריאה לא החזירה סכום';}
@@ -1986,7 +1996,7 @@ document.addEventListener('submit',ev=>{
   x.et=String(fd.get('et')||'אחר');
   const vs=String(fd.get('vat')||'').trim();const vv=parseFloat(vs.replace(/[^\d.]/g,''));
   if(vs==='')delete x.vat,x.vk=x.vk==='none'?'in':(x.vk||'in');else if(vv===0){x.vat=null;x.vk='none';}else if(isFinite(vv)){x.vat=vv;x.vk='in';}
-  x.det=Math.max(x.det||0,3);
+  x.det=Math.max(x.det||0,3);x.man=1;delete x.xErr;
   savePeriod();$('modal').hidden=true;render();
 });
 function shootSheet(){
@@ -2190,7 +2200,7 @@ function renderReceipts(){
        '<label class="rc-cat"><span class="small muted">קבלה חדשה תשויך ל</span><select id="rcCat" aria-label="שיוך הקבלה">'+opts.map(o=>'<option value="'+esc(o.id)+'"'+(S.shootCat===o.id?' selected':'')+'>'+esc(o.label)+'</option>').join('')+'</select></label>';
     const failed=ph.filter(x=>!x.drive&&!isLater(x));
     if(failed.length&&!S.busy.photo)h+='<div class="soft-note"><span>'+failed.length+(failed.length===1?' קובץ עוד לא נשמר':' קבצים עוד לא נשמרו')+' ב-Drive. זה לא דחוף, הם בטלפון ובתיק.</span><button class="btn link small" data-act="retrydrive" data-id="">שמור עכשיו</button></div>';
-    const unread=S.busy.det?[]:ph.filter(x=>(x.det||0)<3&&x.xErr);
+    const unread=S.busy.det?[]:ph.filter(x=>unread(x)&&x.xErr);
     if(unread.length)h+='<div class="pending"><b>'+unread.length+(unread.length===1?' קבלה בלי סכום ומע״מ':' קבלות בלי סכום ומע״מ')+'</b>'+unread.map(x=>'<div class="small">'+esc(phTitle(x))+': '+esc(x.xErr)+'</div>').join('')+'<div class="small muted">אנסה שוב לבד כשתחזור לאפליקציה. אפשר גם ללחוץ על העיפרון בקבלה ולהזין סכום ושיוך ידנית.</div><button class="btn small" data-act="reread">קרא עכשיו</button></div>';
     if(ph.length){
       h+='<div class="rc-st small"><span class="num">'+ph.length+'</span> בתיק'+
@@ -2287,7 +2297,7 @@ function renderSummary(){
     if(noVat)notes.push(noVat+' מסמכים בלי נתון מע"מ (סימן ?). אפשר לקרוא אותם מחדש.');
     if(Object.keys(foreign).length)notes.push('במטבע זר, לא בסיכום: '+Object.keys(foreign).map(c=>money(foreign[c],c)).join(', ')+'.');
     if(notes.length)h+='<div class="small muted sum-notes">'+notes.map(esc).join('<br>')+'</div>';
-    if(S.caps.sample&&P.photos.some(x=>(x.det||0)<3))h+='<div class="row-btns"><button class="btn small" data-act="reread"'+(S.busy.det?' disabled':'')+'>'+(S.busy.det?esc(S.busy.det):'קרא מחדש סוג ומע"מ בקבלות')+'</button></div>';
+    if(S.caps.sample&&P.photos.some(x=>unread(x)))h+='<div class="row-btns"><button class="btn small" data-act="reread"'+(S.busy.det?' disabled':'')+'>'+(S.busy.det?esc(S.busy.det):'קרא מחדש סוג ומע"מ בקבלות')+'</button></div>';
     h+='</section>';
   }
   if(!items.length)h+='<section class="card send-card">'+sendBlock(true)+'</section>';
@@ -2451,7 +2461,7 @@ render();
   verifyDrive();
   if(S.caps.mcp&&!S.P.sent&&(!S.P.scannedAt||Date.now()-S.P.scannedAt>20*3600e3||S.P.emails.some(e=>!e.date)))scan();
   NAV.base=pid(S.p);try{history.replaceState({yv:'base',p:NAV.base},'');}catch(_){}
-  if(S.caps.sample&&S.P.photos.some(x=>(x.det||0)<3))rereadPhotos();
+  if(S.caps.sample&&S.P.photos.some(x=>unread(x)))rereadPhotos();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.ready&&!S.P.sent&&(S.P.draft||nextDue(S.p).days<=0))checkSent();});
 })();
 </script>
