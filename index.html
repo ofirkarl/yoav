@@ -1001,10 +1001,13 @@ function applyDetail(x,r){
 }
 function sampleErr(e){
   const c=e&&e.code;
-  if(c==='not_granted'||c==='sampling_disabled'||c==='capability_disabled'||c==='not_declared')return 'הדף לא קיבל אישור להשתמש ב-Claude לחילוץ הסכומים. אפשר להזין סכום ושירות ידנית בכל שורה.';
-  if(c==='rate_limited')return 'הגעת למגבלת השימוש ב-Claude כרגע. נסה שוב מאוחר יותר או הזן ידנית.';
-  if(c==='session_expired')return 'צריך להתחבר מחדש ל-Claude ואז לנסות שוב.';
-  return 'חילוץ הסכומים נכשל. נסה שוב, או הזן ידנית.';
+  if(c==='not_granted'||c==='sampling_disabled'||c==='capability_disabled'||c==='not_declared')return 'אין מפתח Gemini לקריאת סכומים. אפשר להזין סכום ושירות ידנית בכל שורה.';
+  if(c==='rate_limited')return 'הגעת למגבלת השימוש ב-Gemini כרגע. נסה שוב מאוחר יותר או הזן ידנית.';
+  if(c==='session_expired')return 'צריך להתחבר מחדש ל-Google ואז לנסות שוב.';
+  if(c==='network')return 'אין חיבור לאינטרנט. אנסה שוב כשיהיה.';
+  /* the technical reason, so a screenshot says what went wrong */
+  const why=(e&&e.message)?String(e.message).slice(0,140):(c||'');
+  return 'חילוץ הסכומים נכשל'+(why?' ('+why+')':'')+'. נסה שוב, או הזן ידנית.';
 }
 const ETYPES=['דלק','ארנונה','תקשורת','רכב','ציוד','תוכנה ומנויים','משרד','כיבוד ואירוח','נסיעות','ביגוד','אחר'];
 const VAT_RATE=0.18;

@@ -369,17 +369,19 @@
       const c = await conf(); if (!c.geminiKey) throw { code: 'not_granted' };
       const parts = [{ text: prompt + '\n\nהחזר JSON תקין בלבד.' }];
       for (const b of ((o && o.images) || [])) parts.push({ inline_data: { mime_type: b.type || 'image/jpeg', data: await blobToB64(b) } });
-      const model = c.geminiModel || 'gemini-2.5-flash';
+      let model = c.geminiModel || 'gemini-2.5-flash';
       let r;
       for (let k = 0; k < 3; k++) {
+        if (k && r && r.status === 404) model = await repickModel(c);
         r = await nativeFetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.geminiKey }, body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }) }).catch(() => null);
         if (r && r.ok) break;
+        if (r && r.status === 404 && k === 0) continue; // the saved model was retired: pick a current one
         if (r && r.status !== 429 && r.status < 500) break;
         await sleep(2500 * (k + 1));
       }
       if (!r) throw { code: 'network' };
       if (r.status === 429) throw { code: 'rate_limited' };
-      if (!r.ok) throw { code: 'tool_error', message: 'Gemini ' + r.status };
+      if (!r.ok) { let m = ''; try { m = ((await r.json()).error || {}).message || ''; } catch (_) {} throw { code: 'tool_error', message: 'Gemini ' + r.status + (m ? ': ' + m.slice(0, 120) : '') }; }
       const j = await r.json();
       const t = (((j.candidates || [])[0] || {}).content || {}).parts || [];
       const txt = t.map(p => p.text || '').join('').replace(/^```(?:json)?|```$/g, '').trim();
@@ -388,6 +390,17 @@
     }
   };
 
+
+  /* Google retires Gemini models; when the saved one is gone, take the newest Flash model the key can use. */
+  async function repickModel(c) {
+    const t = await nativeFetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': c.geminiKey } }).catch(() => null);
+    if (!t || !t.ok) return c.geminiModel || 'gemini-flash-latest';
+    const ms = ((await t.json()).models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace('models/', ''));
+    const flash = ms.filter(n => /^gemini-[\d.]+-flash$/.test(n)).sort((a, b) => parseFloat(b.slice(7)) - parseFloat(a.slice(7)));
+    const model = ms.includes('gemini-flash-latest') ? 'gemini-flash-latest' : (flash[0] || c.geminiModel);
+    if (model && model !== c.geminiModel) { c.geminiModel = model; try { await writeJson('config.json', c); } catch (_) {} }
+    return model;
+  }
 
   /* ---------------- Gemini key: asked once, kept in the private data folder in Drive ---------------- */
   function keySheet() {
