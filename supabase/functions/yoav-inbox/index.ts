@@ -32,8 +32,12 @@ Deno.serve(async (req) => {
     const raw = (await req.text()).slice(0, 4000);
     let text = raw;
     try { const j = JSON.parse(raw); if (j && typeof j === 'object') text = String(j.text || j.message || j.body || raw); } catch { /* plain text */ }
-    if (!LINK.test(text)) { const f = new URLSearchParams(raw).get('text'); if (f) text = f; }
-    if (!LINK.test(text)) return json(req, { error: 'no_receipt_link' }, 422);
+    if (!LINK.test(text)) { for (const [, v] of new URLSearchParams(raw)) if (LINK.test(v)) { text = v; break; } }
+    if (!LINK.test(text)) { try { const d = decodeURIComponent(raw.replace(/\+/g, ' ')); if (LINK.test(d)) text = d; } catch { /* keep */ } }
+    if (!LINK.test(text)) {
+      console.log('inbox 422', JSON.stringify({ ct: req.headers.get('content-type'), len: raw.length, head: raw.slice(0, 80).replace(/\d{4,}/g, '#') }));
+      return json(req, { error: 'no_receipt_link' }, 422);
+    }
     const recent = await fetch(DB + '?select=id&kh=eq.' + kh + '&created_at=gt.' + new Date(Date.now() - 864e5).toISOString(), { headers: H }).then(r => r.json()).catch(() => []);
     if (Array.isArray(recent) && recent.length >= 50) return json(req, { error: 'too_many' }, 429);
     const r = await fetch(DB, { method: 'POST', headers: { ...H, Prefer: 'return=minimal' }, body: JSON.stringify({ kh, body: text.slice(0, 2000) }) });
