@@ -4,5 +4,6 @@ window.YOAV_CONFIG = {
   ROOT_FOLDER_ID: '14kvkGvGa8lNRsbOwbIBBxHpwLNtK6Etl', // "מסמכים דו חודשי"
   AUTH_URL: 'https://oapnmkqmmglwbkcvmddv.supabase.co/functions/v1/yoav-auth', // שרת ההתחברות (Supabase, פרויקט yoav)
   FETCH_URL: 'https://oapnmkqmmglwbkcvmddv.supabase.co/functions/v1/yoav-fetch', // קבלות מקישור ב-SMS (Delek וכו')
+  INBOX_URL: 'https://oapnmkqmmglwbkcvmddv.supabase.co/functions/v1/yoav-inbox', // SMS עם קבלות שהטלפון מעביר (MacroDroid)
   YOAV_URL: 'https://claude.ai/artifact/3md2Uma5oLdNmq7vs7yTFM'
 };

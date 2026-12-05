@@ -1292,41 +1292,69 @@ async function linkTap(){
   if(!(t||'').match(LINK_RX))t=prompt('הדבק כאן את ההודעה או הקישור לקבלה (wee.ai):',t||'')||'';
   if(t)importLinks(t);
 }
+/* one link -> {st:'ok'|'dup'|'later'|'err', msg} */
+async function importOne(url){
+  const F=(window.YOAV_CONFIG||{}).FETCH_URL;
+  try{
+    const r=await fetch(F,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.id)return j.error==='not_found'?{st:'later',msg:'הקבלה עדיין לא זמינה באתר הקבלות. אנסה שוב מאוחר יותר.'}:{st:'err',msg:'לא הצלחתי להביא את הקבלה ('+(j.error||r.status)+').'};
+    if(S.P.photos.some(p=>p.rid===j.id))return {st:'dup',msg:'הקבלה הזו כבר בתיק.'};
+    if(!j.pdf)return {st:'later',msg:'אתר הקבלות לא החזיר קובץ PDF לקבלה הזו.'};
+    const bin=atob(j.pdf);const u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
+    const blob=new Blob([u8],{type:'application/pdf'});
+    const up=await S.caps.assets.upload(blob,{type:'application/pdf'});
+    const d=new Date(j.date),dm=d.getMonth()+1,dy=d.getFullYear(),valid=!isNaN(d);
+    const items=(j.items||[]).map(x=>x.name).filter(Boolean);
+    const ph={id:up.id,kind:'pdf',cat:'other',name:((j.vendor||'קבלה')+(valid?' '+d.getDate()+'.'+dm+'.'+dy:'')).slice(0,80),ts:Date.now(),size:up.sizeBytes||blob.size,src:'link',rid:j.id,
+      ven:String(j.vendor||'').slice(0,60),svc:(items.join(', ')+(j.branch&&!/^\d+$/.test(j.branch)?' · '+j.branch:'')).slice(0,80),
+      amt:typeof j.total==='number'?j.total:null,cur:'₪',vat:typeof j.vat==='number'?j.vat:null,det:3};
+    ph.vk=ph.vat>0?'in':null;
+    ph.et=/בנזין|סולר|דלק|תדלוק/.test(ph.svc)?'דלק':'אחר';
+    if(valid){ph.dm=dm;ph.dy=dy;if(dm===S.p.m1||dm===S.p.m1+1)ph.m=dm;}
+    ph.cat=autoCat(ph)||'other';
+    S.P.photos.push(ph);savePeriod();
+    await sendPhotoToDrive(ph,blob);
+    return {st:'ok'};
+  }catch(_){return {st:'err',msg:'לא הצלחתי להביא את הקבלה. בדוק את החיבור ונסה שוב.'};}
+}
 async function importLinks(text){
   const urls=[...new Set(String(text||'').match(LINK_RX)||[])];
   S.msg.photo='';S.msg.photoOk='';
   if(!urls.length){S.msg.photo='לא מצאתי בטקסט קישור לקבלה (wee.ai). העתק את כל ההודעה ונסה שוב.';render();return;}
-  const F=(window.YOAV_CONFIG||{}).FETCH_URL;if(!F||!S.caps.assets){S.msg.photo='ייבוא קבלה מקישור לא זמין כרגע.';render();return;}
+  if(!(window.YOAV_CONFIG||{}).FETCH_URL||!S.caps.assets){S.msg.photo='ייבוא קבלה מקישור לא זמין כרגע.';render();return;}
   let ok=0;const errs=[];
   for(let i=0;i<urls.length;i++){
     S.busy.photo='מביא קבלה מהקישור'+(urls.length>1?' '+(i+1)+'/'+urls.length:'');render();
-    try{
-      const r=await fetch(F,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:urls[i]})});
-      const j=await r.json().catch(()=>({}));
-      if(!r.ok||!j.id){errs.push(j.error==='not_found'?'הקבלה עדיין לא זמינה באתר הקבלות. נסה שוב מאוחר יותר.':'לא הצלחתי להביא את הקבלה ('+(j.error||r.status)+').');continue;}
-      if(S.P.photos.some(p=>p.rid===j.id)){errs.push('הקבלה הזו כבר בתיק.');continue;}
-      if(!j.pdf){errs.push('אתר הקבלות לא החזיר קובץ PDF לקבלה הזו.');continue;}
-      const bin=atob(j.pdf);const u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
-      const blob=new Blob([u8],{type:'application/pdf'});
-      const up=await S.caps.assets.upload(blob,{type:'application/pdf'});
-      const d=new Date(j.date),dm=d.getMonth()+1,dy=d.getFullYear(),valid=!isNaN(d);
-      const items=(j.items||[]).map(x=>x.name).filter(Boolean);
-      const ph={id:up.id,kind:'pdf',cat:'other',name:((j.vendor||'קבלה')+(valid?' '+d.getDate()+'.'+dm+'.'+dy:'')).slice(0,80),ts:Date.now(),size:up.sizeBytes||blob.size,src:'link',rid:j.id,
-        ven:String(j.vendor||'').slice(0,60),svc:(items.join(', ')+(j.branch&&!/^\d+$/.test(j.branch)?' · '+j.branch:'')).slice(0,80),
-        amt:typeof j.total==='number'?j.total:null,cur:'₪',vat:typeof j.vat==='number'?j.vat:null,det:3};
-      ph.vk=ph.vat>0?'in':null;
-      ph.et=/בנזין|סולר|דלק|תדלוק/.test(ph.svc)?'דלק':'אחר';
-      if(valid){ph.dm=dm;ph.dy=dy;if(dm===S.p.m1||dm===S.p.m1+1)ph.m=dm;}
-      ph.cat=autoCat(ph)||S.shootCat||'other';
-      S.P.photos.push(ph);savePeriod();ok++;
-      await sendPhotoToDrive(ph,blob);
-    }catch(e){errs.push('לא הצלחתי להביא את הקבלה. בדוק את החיבור ונסה שוב.');}
+    const r=await importOne(urls[i]);if(r.st==='ok')ok++;else errs.push(r.msg);
   }
   S.busy.photo='';
   if(errs.length)S.msg.photo=errs.join(' ');
   if(ok&&!S.msg.photoOk)S.msg.photoOk='✓ '+(ok===1?'הקבלה נוספה':ok+' קבלות נוספו')+' לתיק.';
   render();
 }
+/* ---------- automatic: receipt SMS forwarded by the phone (MacroDroid) wait in yoav-inbox until the app opens ---------- */
+const INBOX=()=>{const u=(window.YOAV_CONFIG||{}).INBOX_URL,k=S.settings.inboxKey;return u&&k?u+'?k='+encodeURIComponent(k):'';};
+let inboxAt=0,inboxBusy=false;
+async function pullInbox(){
+  const base=INBOX();if(!base||!S.caps.assets||inboxBusy||Date.now()-inboxAt<60000)return;
+  if(S.busy.photo){setTimeout(pullInbox,5000);return;} /* another save is running: come back in a moment */
+  inboxBusy=true;inboxAt=Date.now();
+  try{
+    const rows=await fetch(base).then(r=>r.ok?r.json():[]).catch(()=>[]);
+    if(!Array.isArray(rows)||!rows.length)return;
+    let ok=0;
+    for(const row of rows){
+      const urls=[...new Set(String(row.body||'').match(LINK_RX)||[])];let done=true;
+      for(const u of urls){S.busy.photo='מוסיף קבלה מ-SMS';render();const r=await importOne(u);if(r.st==='ok')ok++;if(r.st==='later'||r.st==='err')done=false;}
+      if(done||Date.now()-new Date(row.created_at)>14*864e5)await fetch(base+'&id='+row.id,{method:'DELETE'}).catch(()=>{});
+    }
+    S.busy.photo='';
+    if(ok){S.msg.photoOk='✓ '+(ok===1?'קבלה מ-SMS נוספה':ok+' קבלות מ-SMS נוספו')+' לתיק.';}
+    render();
+  }finally{inboxBusy=false;S.busy.photo='';}
+}
+function inboxKeyNew(){const a=new Uint8Array(24);crypto.getRandomValues(a);return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 async function addFiles(files){
   const assets=S.caps.assets;
   if(!assets){S.msg.photo='שמירת קבצים לא זמינה בתצוגה הזו. פתח את הדף בתוך claude.ai כבעלים שלו.';render();return;}
@@ -2366,6 +2394,12 @@ function renderSettings(){
     if((S.settings.autoSenders||[]).length)h+='<div class="small muted">שולחים שנכנסים אוטומטית: <span dir="ltr">'+S.settings.autoSenders.map(esc).join(', ')+'</span></div>';
     h+='</section>';
   }
+  h+=secPlain('קבלות מ-SMS','Delek וקבלות ירוקות אחרות (wee.ai)');
+  if(!S.settings.inboxKey)h+='<div class="small muted">כשמגיע SMS עם קבלה, אפליקציית אוטומציה בטלפון (MacroDroid) שולחת אותו ליואב, והקבלה נכנסת לתיק לבד בפעם הבאה שפותחים את האפליקציה.</div><div class="row-btns"><button class="btn" data-act="inboxon">הפעל</button></div>';
+  else h+='<div class="small muted">ב-MacroDroid: מאקרו חדש. <b>טריגר:</b> SMS התקבל, תוכן מכיל <span dir="ltr">wee.ai</span>. <b>פעולה:</b> HTTP Request, שיטה POST, הכתובת שלמטה, גוף הבקשה: <span dir="ltr">[sms_message]</span> (טקסט רגיל).</div>'+
+    '<div class="field"><label class="small muted" for="inboxUrl">הכתובת (סודית, רק לטלפון שלך)</label><input id="inboxUrl" dir="ltr" readonly value="'+esc(INBOX())+'"></div>'+
+    '<div class="row-btns"><button class="btn primary" data-act="inboxcopy">העתק כתובת</button><button class="btn link small" data-act="inboxnew">כתובת חדשה</button></div>';
+  h+='</section>';
   if(S.P.sent===null||!S.P.sent)h+='<div class="row-btns"><button class="btn link small" data-act="marksent">כבר שלחתי את התיק של '+esc(periodName(S.p))+'</button></div>';
   return h;
 }
@@ -2445,6 +2479,8 @@ document.addEventListener('click',async ev=>{
   else if(a==='editphoto')editPhoto(b.dataset.id);
   else if(a==='reread')rereadPhotos();
   else if(a==='fromlink')linkTap();
+  else if(a==='inboxon'||a==='inboxnew'){if(a==='inboxnew'&&!confirm('ליצור כתובת חדשה? הכתובת הישנה תפסיק לעבוד, וצריך לעדכן אותה ב-MacroDroid.'))return;S.settings.inboxKey=inboxKeyNew();saveSettings();render();}
+  else if(a==='inboxcopy'){const v=INBOX();try{await navigator.clipboard.writeText(v);b.textContent='✓ הועתק';}catch(_){const i=$('inboxUrl');if(i){i.select();document.execCommand('copy');b.textContent='✓ הועתק';}}}
   else if(a==='retrydrive'){$('modal').hidden=true;retryDrive(b.dataset.id);}
   else if(a==='sendall')sendAll();
   else if(a==='sendlink')sendLink();
@@ -2508,6 +2544,8 @@ render();
   const shared=(()=>{const q=new URLSearchParams(location.search);return [q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join(' ');})();
   NAV.base=pid(S.p);try{history.replaceState({yv:'base',p:NAV.base},'',shared?location.pathname:undefined);}catch(_){}
   if(shared){S.tab='rc';render();importLinks(shared);}
+  else pullInbox();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.ready)setTimeout(pullInbox,800);});
   if(S.caps.sample&&S.P.photos.some(x=>unread(x)))rereadPhotos();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.ready&&!S.P.sent&&(S.P.draft||nextDue(S.p).days<=0))checkSent();});
 })();
