@@ -2,6 +2,9 @@
 // wee.ai/r/...). The browser cannot read another site itself, so this does it:
 //   POST { url } -> { vendor, branch, vatNumber, date, total, vat, items:[{name,qty,total}], orderId, pdf (base64) }
 // The link -> receipts.weezmo.com/cms.html?q=<id> -> /api/receipts/<id> (data) -> /api/receipts/signed/<receipt id> (PDF).
+// Any other link (needs the app's Google sign-in, so this is not an open proxy):
+//   POST { url, token } -> { kind:'file', type, b64, url } when the link, or a PDF the page links to, is a document,
+//                          { kind:'page', url, title } when it is a web page with no file to take.
 
 const ORIGINS = ['https://ofirkarl.github.io'];
 const HOSTS = ['wee.ai', 'weezmo.com'];
@@ -14,6 +17,8 @@ function cors(req: Request) {
 }
 const json = (req: Request, b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors(req), 'Content-Type': 'application/json' } });
 const allowed = (u: URL) => u.protocol === 'https:' && HOSTS.some(h => u.hostname === h || u.hostname.endsWith('.' + h));
+const CLIENT_ID = '252123152123-6t9s10i0tu948u5h83vfg4prp3had4gs.apps.googleusercontent.com';
+const MAX = 15 * 1024 * 1024;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function resolve(u: URL): Promise<URL> {
@@ -29,14 +34,63 @@ async function resolve(u: URL): Promise<URL> {
 }
 const num = (v: unknown) => { const n = typeof v === 'number' ? v : parseFloat(String(v ?? '')); return isFinite(n) ? Math.round(n * 100) / 100 : null; };
 
+async function signedIn(token: string) {
+  if (!token) return false;
+  const r = await fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(token)).catch(() => null);
+  if (!r || !r.ok) return false;
+  const j = await r.json().catch(() => ({}));
+  return j.azp === CLIENT_ID || j.aud === CLIENT_ID;
+}
+const publicHost = (u: URL) => u.protocol === 'https:' && !/^(localhost|.*\.local|.*\.internal)$/i.test(u.hostname) && !/^[\d.]+$|:/.test(u.hostname);
+async function get(u: URL) {
+  for (let i = 0; i < 8; i++) {
+    if (!publicHost(u)) throw new Error('host_not_allowed');
+    const r = await fetch(u, { redirect: 'manual', headers: { ...UA, Accept: 'text/html,application/pdf,image/*,*/*' } });
+    const loc = r.headers.get('location');
+    if (r.status >= 300 && r.status < 400 && loc) { u = new URL(loc, u); continue; }
+    return { r, u };
+  }
+  throw new Error('too_many_redirects');
+}
+const b64 = (buf: Uint8Array) => { let s = ''; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(s); };
+const isDoc = (t: string) => /pdf|^image\//i.test(t);
+async function generic(url: URL) {
+  const { r, u } = await get(url);
+  const type = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  const buf = new Uint8Array(await r.arrayBuffer());
+  if (buf.length > MAX) return { error: 'too_big' };
+  if (isDoc(type) || (buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46)) return { kind: 'file', type: isDoc(type) ? type : 'application/pdf', b64: b64(buf), url: u.href };
+  const html = new TextDecoder().decode(buf);
+  const title = ((html.match(/<title[^>]*>([^<]{0,120})/i) || [])[1] || '').trim();
+  // a PDF the page links to or embeds
+  const cands: string[] = [];
+  for (const m of html.matchAll(/(?:href|src|data)\s*=\s*["']([^"']+)["']/gi)) {
+    const v = m[1].replace(/&amp;/g, '&');
+    if (/\.pdf(\?|#|$)|[?&/](pdf|download|print)\b|getpdf|downloadpdf|format=pdf/i.test(v)) cands.push(v);
+  }
+  for (const c of [...new Set(cands)].slice(0, 4)) {
+    try {
+      const x = await get(new URL(c, u));
+      const t = (x.r.headers.get('content-type') || '').toLowerCase();
+      const b = new Uint8Array(await x.r.arrayBuffer());
+      if (b.length <= MAX && (t.includes('pdf') || (b[0] === 0x25 && b[1] === 0x50))) return { kind: 'file', type: 'application/pdf', b64: b64(b), url: x.u.href };
+    } catch { /* next */ }
+  }
+  return { kind: 'page', url: u.href, title };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors(req) });
   if (req.method !== 'POST') return json(req, { error: 'method' }, 405);
   const o = req.headers.get('origin');
   if (o && !ORIGINS.includes(o)) return json(req, { error: 'origin' }, 403);
-  let url: URL;
-  try { url = new URL((await req.json()).url); } catch { return json(req, { error: 'bad_url' }, 400); }
-  if (!allowed(url)) return json(req, { error: 'host_not_allowed' }, 400);
+  let url: URL, token = '';
+  try { const j = await req.json(); url = new URL(j.url); token = String(j.token || ''); } catch { return json(req, { error: 'bad_url' }, 400); }
+  if (!allowed(url)) {
+    if (!(await signedIn(token))) return json(req, { error: 'not_signed_in' }, 401);
+    try { const g = await generic(url); return json(req, g, 'error' in g ? 413 : 200); }
+    catch (e) { return json(req, { error: 'fetch_failed', detail: String(e).slice(0, 200) }, 502); }
+  }
   try {
     const page = await resolve(url);
     const q = page.searchParams.get('q') || '';

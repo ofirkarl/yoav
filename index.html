@@ -1286,14 +1286,48 @@ async function shrink(file){
   return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',0.8));
 }
 /* ---------- a receipt from a link (Delek "קבלה ירוקה" and other Weezmo receipts sent by SMS, wee.ai/r/...) ---------- */
-const LINK_RX=/https?:\/\/(?:[a-z0-9-]+\.)*(?:wee\.ai|weezmo\.com)\/[^\s<>"']+/gi;
+const LINK_RX=/https?:\/\/[^\s<>"']+/gi;
+const WEEZMO=u=>/^https?:\/\/(?:[a-z0-9-]+\.)*(?:wee\.ai|weezmo\.com)\//i.test(u);
+/* the receipt links in an SMS: not the privacy/unsubscribe links that come with them */
+function pickUrls(text){
+  const t=String(text||'');const out=[];let m;LINK_RX.lastIndex=0;
+  while((m=LINK_RX.exec(t))){
+    const u=m[0].replace(/[).,;:!?'"\]]+$/,'');const before=t.slice(Math.max(0,m.index-30),m.index);
+    if(/מדיניות|פרטיות|הסרה|להסרה|תנאי|unsubscribe|privacy/i.test(before))continue;
+    if(/^https?:\/\/(?:www\.)?wee\.ai\/+l\//i.test(u))continue;
+    if(!out.includes(u))out.push(u);
+  }
+  return out;
+}
 async function linkTap(){
   let t='';try{t=await navigator.clipboard.readText();}catch(_){}
-  if(!(t||'').match(LINK_RX))t=prompt('הדבק כאן את ההודעה או הקישור לקבלה (wee.ai):',t||'')||'';
+  if(!pickUrls(t).length)t=prompt('הדבק כאן את ההודעה או הקישור לקבלה:',t||'')||'';
   if(t)importLinks(t);
 }
-/* one link -> {st:'ok'|'dup'|'later'|'err', msg} */
-async function importOne(url){
+/* one link -> {st:'ok'|'dup'|'later'|'err'|'page', msg} */
+function importOne(url){return WEEZMO(url)?importWeezmo(url):importGeneric(url);}
+/* any other receipt link: the file it leads to (or a PDF on its page); Gemini reads the amount */
+async function importGeneric(url){
+  const F=(window.YOAV_CONFIG||{}).FETCH_URL;
+  if(S.P.photos.some(p=>p.link===url)||(S.P.smsPages||[]).some(p=>p.url===url))return {st:'dup',msg:'הקבלה הזו כבר בתיק.'};
+  try{
+    const token=await window.YOAV_EXT.token();
+    const r=await fetch(F,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,token})});
+    const j=await r.json().catch(()=>({}));
+    if(j.kind==='page'){(S.P.smsPages=S.P.smsPages||[]).push({url,title:String(j.title||'').slice(0,80),ts:Date.now()});savePeriod();return {st:'page'};}
+    if(j.kind!=='file'||!j.b64)return {st:'err',msg:'לא הצלחתי להביא את הקבלה מהקישור ('+(j.error||r.status)+').'};
+    const bin=atob(j.b64);const u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
+    const isPdf=/pdf/i.test(j.type);let blob=new Blob([u8],{type:isPdf?'application/pdf':j.type});if(!isPdf)blob=await shrink(blob);
+    const up=await S.caps.assets.upload(blob,{type:isPdf?'application/pdf':'image/jpeg'});
+    let host='';try{host=new URL(j.url||url).hostname.replace(/^www\./,'');}catch(_){}
+    const ph={id:up.id,kind:isPdf?'pdf':'img',cat:'other',name:('קבלה מ-SMS '+host).slice(0,80),ts:Date.now(),size:up.sizeBytes||blob.size,src:'link',link:url};
+    S.P.photos.push(ph);savePeriod();
+    if(S.caps.sample)await readWithRetry(ph,blob);
+    await sendPhotoToDrive(ph,blob);
+    return {st:'ok'};
+  }catch(_){return {st:'err',msg:'לא הצלחתי להביא את הקבלה. בדוק את החיבור ונסה שוב.'};}
+}
+async function importWeezmo(url){
   const F=(window.YOAV_CONFIG||{}).FETCH_URL;
   try{
     const r=await fetch(F,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
@@ -1319,14 +1353,14 @@ async function importOne(url){
   }catch(_){return {st:'err',msg:'לא הצלחתי להביא את הקבלה. בדוק את החיבור ונסה שוב.'};}
 }
 async function importLinks(text){
-  const urls=[...new Set(String(text||'').match(LINK_RX)||[])];
+  const urls=pickUrls(text);
   S.msg.photo='';S.msg.photoOk='';
-  if(!urls.length){S.msg.photo='לא מצאתי בטקסט קישור לקבלה (wee.ai). העתק את כל ההודעה ונסה שוב.';render();return;}
+  if(!urls.length){S.msg.photo='לא מצאתי בטקסט קישור לקבלה. העתק את כל ההודעה ונסה שוב.';render();return;}
   if(!(window.YOAV_CONFIG||{}).FETCH_URL||!S.caps.assets){S.msg.photo='ייבוא קבלה מקישור לא זמין כרגע.';render();return;}
   let ok=0;const errs=[];
   for(let i=0;i<urls.length;i++){
     S.busy.photo='מביא קבלה מהקישור'+(urls.length>1?' '+(i+1)+'/'+urls.length:'');render();
-    const r=await importOne(urls[i]);if(r.st==='ok')ok++;else errs.push(r.msg);
+    const r=await importOne(urls[i]);if(r.st==='ok')ok++;else if(r.st==='page')errs.push('הקישור מוביל לדף בלי קובץ להורדה. שמרתי אותו ברשימת הקבלות לפתיחה ידנית.');else errs.push(r.msg);
   }
   S.busy.photo='';
   if(errs.length)S.msg.photo=errs.join(' ');
@@ -1345,7 +1379,7 @@ async function pullInbox(){
     if(!Array.isArray(rows)||!rows.length)return;
     let ok=0;
     for(const row of rows){
-      const urls=[...new Set(String(row.body||'').match(LINK_RX)||[])];let done=true;
+      const urls=pickUrls(row.body);let done=true;
       for(const u of urls){S.busy.photo='מוסיף קבלה מ-SMS';render();const r=await importOne(u);if(r.st==='ok')ok++;if(r.st==='later'||r.st==='err')done=false;}
       if(done||Date.now()-new Date(row.created_at)>14*864e5)await fetch(base+'&id='+row.id,{method:'DELETE'}).catch(()=>{});
     }
@@ -2271,6 +2305,9 @@ function renderReceipts(){
        '<label class="rc-cat"><span class="small muted">קבלה חדשה תשויך ל</span><select id="rcCat" aria-label="שיוך הקבלה">'+opts.map(o=>'<option value="'+esc(o.id)+'"'+(S.shootCat===o.id?' selected':'')+'>'+esc(o.label)+'</option>').join('')+'</select></label>';
     const failed=ph.filter(x=>!x.drive&&!isLater(x));
     if(failed.length&&!S.busy.photo)h+='<div class="soft-note"><span>'+failed.length+(failed.length===1?' קובץ עוד לא נשמר':' קבצים עוד לא נשמרו')+' ב-Drive. זה לא דחוף, הם בטלפון ובתיק.</span><button class="btn link small" data-act="retrydrive" data-id="">שמור עכשיו</button></div>';
+    const pages=P.smsPages||[];
+    if(pages.length)h+='<div class="pending"><b>'+(pages.length===1?'קבלה מ-SMS לפתוח ידנית':pages.length+' קבלות מ-SMS לפתוח ידנית')+'</b><div class="small muted">הקישור מוביל לדף בלי קובץ. פתח, שמור את הקבלה כ-PDF או צילום מסך, והעלה אותה.</div>'+
+      pages.map((x,i)=>'<div class="small"><a href="'+esc(x.url)+'" target="_blank" rel="noopener" dir="ltr">'+esc(x.title||x.url.replace(/^https?:\/\//,'').slice(0,40))+'</a> <button class="btn link small" data-act="smsdel" data-i="'+i+'" aria-label="הסר">✕</button></div>').join('')+'</div>';
     const noAmt=S.busy.det?[]:ph.filter(x=>unread(x)&&x.xErr);
     if(noAmt.length)h+='<div class="pending"><b>'+noAmt.length+(noAmt.length===1?' קבלה בלי סכום ומע״מ':' קבלות בלי סכום ומע״מ')+'</b>'+noAmt.map(x=>'<div class="small">'+esc(phTitle(x))+': '+esc(x.xErr)+'</div>').join('')+'<div class="small muted">אנסה שוב לבד כשתחזור לאפליקציה. אפשר גם ללחוץ על העיפרון בקבלה ולהזין סכום ושיוך ידנית.</div><button class="btn small" data-act="reread">קרא עכשיו</button></div>';
     if(ph.length){
@@ -2394,9 +2431,9 @@ function renderSettings(){
     if((S.settings.autoSenders||[]).length)h+='<div class="small muted">שולחים שנכנסים אוטומטית: <span dir="ltr">'+S.settings.autoSenders.map(esc).join(', ')+'</span></div>';
     h+='</section>';
   }
-  h+=secPlain('קבלות מ-SMS','Delek וקבלות ירוקות אחרות (wee.ai)');
+  h+=secPlain('קבלות מ-SMS','כל SMS עם קבלה וקישור');
   if(!S.settings.inboxKey)h+='<div class="small muted">כשמגיע SMS עם קבלה, אפליקציית אוטומציה בטלפון (MacroDroid) שולחת אותו ליואב, והקבלה נכנסת לתיק לבד בפעם הבאה שפותחים את האפליקציה.</div><div class="row-btns"><button class="btn" data-act="inboxon">הפעל</button></div>';
-  else h+='<div class="small muted">ב-MacroDroid: מאקרו חדש. <b>טריגר:</b> SMS התקבל, תוכן מכיל <span dir="ltr">wee.ai</span>. <b>פעולה:</b> HTTP Request, שיטה POST, הכתובת שלמטה, גוף הבקשה: <span dir="ltr">[sms_message]</span> (טקסט רגיל).</div>'+
+  else h+='<div class="small muted">ב-MacroDroid: מאקרו חדש. <b>טריגר:</b> SMS התקבל, תוכן מכיל "קבלה" (ועוד טריגר כזה עם "חשבונית"). <b>פעולה:</b> HTTP Request, שיטה POST, הכתובת שלמטה, גוף הבקשה: <span dir="ltr">[sms_message]</span> (טקסט רגיל).</div>'+
     '<div class="field"><label class="small muted" for="inboxUrl">הכתובת (סודית, רק לטלפון שלך)</label><input id="inboxUrl" dir="ltr" readonly value="'+esc(INBOX())+'"></div>'+
     '<div class="row-btns"><button class="btn primary" data-act="inboxcopy">העתק כתובת</button><button class="btn link small" data-act="inboxnew">כתובת חדשה</button></div>';
   h+='</section>';
@@ -2479,6 +2516,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='editphoto')editPhoto(b.dataset.id);
   else if(a==='reread')rereadPhotos();
   else if(a==='fromlink')linkTap();
+  else if(a==='smsdel'){(S.P.smsPages||[]).splice(+b.dataset.i,1);savePeriod();render();}
   else if(a==='inboxon'||a==='inboxnew'){if(a==='inboxnew'&&!confirm('ליצור כתובת חדשה? הכתובת הישנה תפסיק לעבוד, וצריך לעדכן אותה ב-MacroDroid.'))return;S.settings.inboxKey=inboxKeyNew();saveSettings();render();}
   else if(a==='inboxcopy'){const v=INBOX();try{await navigator.clipboard.writeText(v);b.textContent='✓ הועתק';}catch(_){const i=$('inboxUrl');if(i){i.select();document.execCommand('copy');b.textContent='✓ הועתק';}}}
   else if(a==='retrydrive'){$('modal').hidden=true;retryDrive(b.dataset.id);}

@@ -1,4 +1,4 @@
-// yoav-inbox: receipt SMS forwarded from the phone (by an automation app such as MacroDroid) wait here
+// yoav-inbox: receipt SMS (any SMS with a link) forwarded from the phone (by an automation app such as MacroDroid) wait here
 // until the yoav app opens and imports them. Each phone has its own secret key (k), made by the app and
 // kept in the user's Drive; only a hash of it is stored here.
 //   POST ?k=KEY  body: the SMS text (plain, JSON {text}, or form text=)  -> { ok }   (from the phone)
@@ -6,7 +6,7 @@
 //   DELETE ?k=KEY&id=ID                                                 -> { ok }   (from the app, once imported)
 
 const ORIGINS = ['https://ofirkarl.github.io'];
-const LINK = /https?:\/\/(?:[a-z0-9-]+\.)*(?:wee\.ai|weezmo\.com)\/\S+/i;
+const LINK = /https?:\/\/[^\s/]+\.[^\s]+/i; // any receipt SMS with a link (the phone forwards those with the word קבלה or חשבונית)
 const DB = Deno.env.get('SUPABASE_URL') + '/rest/v1/sms_inbox';
 const SK = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 const H = { apikey: SK, Authorization: 'Bearer ' + SK, 'Content-Type': 'application/json' };
