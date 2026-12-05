@@ -1389,6 +1389,7 @@ async function pullInbox(){
     render();
   }finally{inboxBusy=false;S.busy.photo='';}
 }
+function keepInboxKey(){try{if(S.settings.inboxKey)localStorage.setItem('yv:inboxKey',S.settings.inboxKey);}catch(_){}}
 function inboxKeyNew(){const a=new Uint8Array(24);crypto.getRandomValues(a);return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 async function addFiles(files){
   const assets=S.caps.assets;
@@ -2434,7 +2435,7 @@ function renderSettings(){
     h+='</section>';
   }
   h+=secPlain('קבלות מ-SMS','כל SMS עם קבלה וקישור');
-  if(!S.settings.inboxKey)h+='<div class="small muted">כשמגיע SMS עם קבלה, אפליקציית אוטומציה בטלפון (MacroDroid) שולחת אותו ליואב, והקבלה נכנסת לתיק לבד בפעם הבאה שפותחים את האפליקציה.</div><div class="row-btns"><button class="btn" data-act="inboxon">הפעל</button></div>';
+  if(!S.settings.inboxKey)h+='<div class="small muted">כשמגיע SMS עם קבלה, אפליקציית אוטומציה בטלפון (MacroDroid) שולחת אותו ליואב, והקבלה נכנסת לתיק לבד בפעם הבאה שפותחים את האפליקציה.</div><div class="row-btns"><button class="btn" data-act="inboxon">הפעל</button><button class="btn" data-act="inboxpaste">יש לי כבר כתובת</button></div>';
   else h+='<div class="small muted">ב-MacroDroid: מאקרו חדש. <b>טריגר:</b> SMS התקבל, תוכן מכיל "קבלה" (ועוד טריגר כזה עם "חשבונית"). <b>פעולה:</b> HTTP Request, שיטה POST, הכתובת שלמטה, גוף הבקשה: <span dir="ltr">[sms_message]</span> (טקסט רגיל).</div>'+
     '<div class="field"><label class="small muted" for="inboxUrl">הכתובת (סודית, רק לטלפון שלך)</label><input id="inboxUrl" dir="ltr" readonly value="'+esc(INBOX())+'"></div>'+
     '<div class="row-btns"><button class="btn primary" data-act="inboxcopy">העתק כתובת</button><button class="btn link small" data-act="inboxnew">כתובת חדשה</button></div>';
@@ -2523,7 +2524,8 @@ document.addEventListener('click',async ev=>{
     S.busy.det='';savePeriod();render();}
   else if(a==='openblob'){const w=window.open('','_blank');try{const bl=await blobOf(b.dataset.id);const u=URL.createObjectURL(bl);if(w)w.location.href=u;else location.href=u;}catch(_){if(w)w.close();S.msg.photo='הקובץ לא נמצא בטלפון. פתח אותו מהתיקייה ב-Drive.';render();}}
   else if(a==='smsdel'){(S.P.smsPages||[]).splice(+b.dataset.i,1);savePeriod();render();}
-  else if(a==='inboxon'||a==='inboxnew'){if(a==='inboxnew'&&!confirm('ליצור כתובת חדשה? הכתובת הישנה תפסיק לעבוד, וצריך לעדכן אותה ב-MacroDroid.'))return;S.settings.inboxKey=inboxKeyNew();saveSettings();render();}
+  else if(a==='inboxon'||a==='inboxnew'){if(a==='inboxnew'&&!confirm('ליצור כתובת חדשה? הכתובת הישנה תפסיק לעבוד, וצריך לעדכן אותה ב-MacroDroid.'))return;S.settings.inboxKey=inboxKeyNew();try{localStorage.setItem('yv:inboxKey',S.settings.inboxKey);}catch(_){}saveSettings();render();}
+  else if(a==='inboxpaste'){let v='';try{v=await navigator.clipboard.readText();}catch(_){}if(!/[?&]k=[A-Za-z0-9_-]{24,64}/.test(v||''))v=prompt('הדבק את הכתובת מ-MacroDroid:')||'';const m=/[?&]k=([A-Za-z0-9_-]{24,64})/.exec(v);if(!m){alert('לא מצאתי מפתח בכתובת הזו.');return;}S.settings.inboxKey=m[1];keepInboxKey();saveSettings();render();inboxAt=0;pullInbox();}
   else if(a==='inboxcopy'){const v=INBOX();try{await navigator.clipboard.writeText(v);b.textContent='✓ הועתק';}catch(_){const i=$('inboxUrl');if(i){i.select();document.execCommand('copy');b.textContent='✓ הועתק';}}}
   else if(a==='retrydrive'){$('modal').hidden=true;retryDrive(b.dataset.id);}
   else if(a==='sendall')sendAll();
@@ -2576,7 +2578,10 @@ render();
       if(Array.isArray(st.hidden))S.settings.hidden=st.hidden;
       if(typeof st.driveRoot==='string')S.settings.driveRoot=st.driveRoot;
       if(Array.isArray(st.annual))S.settings.annual=st.annual;
+      if(typeof st.inboxKey==='string'&&st.inboxKey){S.settings.inboxKey=st.inboxKey;keepInboxKey();}
     }
+    /* the inbox key is also kept on this phone, in case the saved settings lost it */
+    try{const lk=localStorage.getItem('yv:inboxKey');if(!S.settings.inboxKey&&lk){S.settings.inboxKey=lk;saveSettings();}}catch(_){}
   }catch(_){S.lock.settings=true;S.msg.load='לא הצלחתי לטעון את ההגדרות השמורות. בדוק את החיבור וטען את הדף מחדש.';}
   S.ready=true;
   await loadPeriod();
