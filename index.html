@@ -1878,7 +1878,7 @@ function expectedFiles(){
   const order=vendors().map(v=>v.id);
   [...S.P.photos].sort((a,b)=>(order.indexOf(a.cat)-order.indexOf(b.cat))||(a.ts-b.ts)).forEach(ph=>{
     const known=ph.cat!=='other';const pm=photoMonth(ph);
-    rows.push({who:known?vendorLabel(ph.cat):(ph.ven||'אחר'),name:uniq(known?vendorLabel(ph.cat)+(pm?' '+pm:' קבלה'):(ph.ven||'קבלה'),ph.kind==='pdf'?'pdf':'jpg'),url:'/_blob/'+ph.id,x:ph});
+    rows.push({who:known?vendorLabel(ph.cat):(ph.ven||'אחר'),name:uniq(known?vendorLabel(ph.cat)+(pm?' '+pm:' קבלה'):(ph.ven||'קבלה'),ph.kind==='pdf'?'pdf':'jpg'),url:ph.driveId?'https://drive.google.com/file/d/'+encodeURIComponent(ph.driveId)+'/view':'',blob:ph.id,x:ph});
   });
   return rows;
 }
@@ -2349,7 +2349,7 @@ function renderReceipts(){
   h+=secOpen('files','רשימת הקבצים לרואה החשבון','<span class="num">'+ready+'</span> קבצים');
   if(!rows.length)h+='<div class="note">עוד אין קבצים בתיק.</div>';
   else h+='<div class="lines">'+rows.map(r=>'<div class="line"><div>'+(r.name?'<b>'+esc(r.name)+'</b>':'<span class="chip warn">'+esc(r.state)+'</span>')+'<div class="small muted">'+esc(r.who)+(r.x&&detailText(r.x)?' · '+esc(detailText(r.x)):'')+'</div></div>'+
-       (r.url?'<a class="btn link small" href="'+esc(r.url)+'" target="_blank" rel="noopener">'+(r.url.charAt(0)==='/'?'פתח קובץ':'פתח מייל')+'</a>':'')+'</div>').join('')+'</div>';
+       (r.url?'<a class="btn link small" href="'+esc(r.blob?appUrl('drive',r.url):r.url)+'" target="_blank" rel="noopener">'+(r.blob?'פתח קובץ':'פתח מייל')+'</a>':r.blob?'<button class="btn link small" data-act="openblob" data-id="'+esc(r.blob)+'">פתח קובץ</button>':'')+'</div>').join('')+'</div>';
   if((P.drive&&P.drive.url)||droot)h+='<div class="row-btns"><a class="btn" href="'+esc(appUrl('drive',(P.drive&&P.drive.url)||droot))+'" target="_blank" rel="noopener">פתח את התיקייה ב-Drive</a></div>';
   h+='</section>';
   /* yearly, no VAT */
@@ -2516,6 +2516,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='editphoto')editPhoto(b.dataset.id);
   else if(a==='reread')rereadPhotos();
   else if(a==='fromlink')linkTap();
+  else if(a==='openblob'){const w=window.open('','_blank');try{const bl=await blobOf(b.dataset.id);const u=URL.createObjectURL(bl);if(w)w.location.href=u;else location.href=u;}catch(_){if(w)w.close();S.msg.photo='הקובץ לא נמצא בטלפון. פתח אותו מהתיקייה ב-Drive.';render();}}
   else if(a==='smsdel'){(S.P.smsPages||[]).splice(+b.dataset.i,1);savePeriod();render();}
   else if(a==='inboxon'||a==='inboxnew'){if(a==='inboxnew'&&!confirm('ליצור כתובת חדשה? הכתובת הישנה תפסיק לעבוד, וצריך לעדכן אותה ב-MacroDroid.'))return;S.settings.inboxKey=inboxKeyNew();saveSettings();render();}
   else if(a==='inboxcopy'){const v=INBOX();try{await navigator.clipboard.writeText(v);b.textContent='✓ הועתק';}catch(_){const i=$('inboxUrl');if(i){i.select();document.execCommand('copy');b.textContent='✓ הועתק';}}}
