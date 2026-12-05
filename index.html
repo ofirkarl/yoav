@@ -1285,6 +1285,48 @@ async function shrink(file){
   c.getContext('2d').drawImage(src,0,0,c.width,c.height);
   return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',0.8));
 }
+/* ---------- a receipt from a link (Delek "קבלה ירוקה" and other Weezmo receipts sent by SMS, wee.ai/r/...) ---------- */
+const LINK_RX=/https?:\/\/(?:[a-z0-9-]+\.)*(?:wee\.ai|weezmo\.com)\/[^\s<>"']+/gi;
+async function linkTap(){
+  let t='';try{t=await navigator.clipboard.readText();}catch(_){}
+  if(!(t||'').match(LINK_RX))t=prompt('הדבק כאן את ההודעה או הקישור לקבלה (wee.ai):',t||'')||'';
+  if(t)importLinks(t);
+}
+async function importLinks(text){
+  const urls=[...new Set(String(text||'').match(LINK_RX)||[])];
+  S.msg.photo='';S.msg.photoOk='';
+  if(!urls.length){S.msg.photo='לא מצאתי בטקסט קישור לקבלה (wee.ai). העתק את כל ההודעה ונסה שוב.';render();return;}
+  const F=(window.YOAV_CONFIG||{}).FETCH_URL;if(!F||!S.caps.assets){S.msg.photo='ייבוא קבלה מקישור לא זמין כרגע.';render();return;}
+  let ok=0;const errs=[];
+  for(let i=0;i<urls.length;i++){
+    S.busy.photo='מביא קבלה מהקישור'+(urls.length>1?' '+(i+1)+'/'+urls.length:'');render();
+    try{
+      const r=await fetch(F,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:urls[i]})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.id){errs.push(j.error==='not_found'?'הקבלה עדיין לא זמינה באתר הקבלות. נסה שוב מאוחר יותר.':'לא הצלחתי להביא את הקבלה ('+(j.error||r.status)+').');continue;}
+      if(S.P.photos.some(p=>p.rid===j.id)){errs.push('הקבלה הזו כבר בתיק.');continue;}
+      if(!j.pdf){errs.push('אתר הקבלות לא החזיר קובץ PDF לקבלה הזו.');continue;}
+      const bin=atob(j.pdf);const u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
+      const blob=new Blob([u8],{type:'application/pdf'});
+      const up=await S.caps.assets.upload(blob,{type:'application/pdf'});
+      const d=new Date(j.date),dm=d.getMonth()+1,dy=d.getFullYear(),valid=!isNaN(d);
+      const items=(j.items||[]).map(x=>x.name).filter(Boolean);
+      const ph={id:up.id,kind:'pdf',cat:'other',name:((j.vendor||'קבלה')+(valid?' '+d.getDate()+'.'+dm+'.'+dy:'')).slice(0,80),ts:Date.now(),size:up.sizeBytes||blob.size,src:'link',rid:j.id,
+        ven:String(j.vendor||'').slice(0,60),svc:(items.join(', ')+(j.branch&&!/^\d+$/.test(j.branch)?' · '+j.branch:'')).slice(0,80),
+        amt:typeof j.total==='number'?j.total:null,cur:'₪',vat:typeof j.vat==='number'?j.vat:null,det:3};
+      ph.vk=ph.vat>0?'in':null;
+      ph.et=/בנזין|סולר|דלק|תדלוק/.test(ph.svc)?'דלק':'אחר';
+      if(valid){ph.dm=dm;ph.dy=dy;if(dm===S.p.m1||dm===S.p.m1+1)ph.m=dm;}
+      ph.cat=autoCat(ph)||S.shootCat||'other';
+      S.P.photos.push(ph);savePeriod();ok++;
+      await sendPhotoToDrive(ph,blob);
+    }catch(e){errs.push('לא הצלחתי להביא את הקבלה. בדוק את החיבור ונסה שוב.');}
+  }
+  S.busy.photo='';
+  if(errs.length)S.msg.photo=errs.join(' ');
+  if(ok&&!S.msg.photoOk)S.msg.photoOk='✓ '+(ok===1?'הקבלה נוספה':ok+' קבלות נוספו')+' לתיק.';
+  render();
+}
 async function addFiles(files){
   const assets=S.caps.assets;
   if(!assets){S.msg.photo='שמירת קבצים לא זמינה בתצוגה הזו. פתח את הדף בתוך claude.ai כבעלים שלו.';render();return;}
@@ -2196,12 +2238,13 @@ function renderReceipts(){
     const opts=vs.filter(v=>v.id!=='morning').map(v=>({id:v.id,label:v.label})).concat([{id:'other',label:'קבלה אחרת'}]);
     if(!opts.some(o=>o.id===S.shootCat))S.shootCat='other';
     h+='<section class="card rc"><div class="rc-row">'+
-       '<label class="btn rc-up'+(dis?' is-dis':'')+'" for="fileInput" data-upcat="">'+ICON.up+'<span>העלה קובץ</span></label></div>'+
+       '<label class="btn rc-up'+(dis?' is-dis':'')+'" for="fileInput" data-upcat="">'+ICON.up+'<span>העלה קובץ</span></label>'+
+       '<button class="btn rc-up'+(dis?' is-dis':'')+'" data-act="fromlink"'+(dis?' disabled':'')+'><span>קבלה מקישור</span></button></div>'+
        '<label class="rc-cat"><span class="small muted">קבלה חדשה תשויך ל</span><select id="rcCat" aria-label="שיוך הקבלה">'+opts.map(o=>'<option value="'+esc(o.id)+'"'+(S.shootCat===o.id?' selected':'')+'>'+esc(o.label)+'</option>').join('')+'</select></label>';
     const failed=ph.filter(x=>!x.drive&&!isLater(x));
     if(failed.length&&!S.busy.photo)h+='<div class="soft-note"><span>'+failed.length+(failed.length===1?' קובץ עוד לא נשמר':' קבצים עוד לא נשמרו')+' ב-Drive. זה לא דחוף, הם בטלפון ובתיק.</span><button class="btn link small" data-act="retrydrive" data-id="">שמור עכשיו</button></div>';
-    const unread=S.busy.det?[]:ph.filter(x=>unread(x)&&x.xErr);
-    if(unread.length)h+='<div class="pending"><b>'+unread.length+(unread.length===1?' קבלה בלי סכום ומע״מ':' קבלות בלי סכום ומע״מ')+'</b>'+unread.map(x=>'<div class="small">'+esc(phTitle(x))+': '+esc(x.xErr)+'</div>').join('')+'<div class="small muted">אנסה שוב לבד כשתחזור לאפליקציה. אפשר גם ללחוץ על העיפרון בקבלה ולהזין סכום ושיוך ידנית.</div><button class="btn small" data-act="reread">קרא עכשיו</button></div>';
+    const noAmt=S.busy.det?[]:ph.filter(x=>unread(x)&&x.xErr);
+    if(noAmt.length)h+='<div class="pending"><b>'+noAmt.length+(noAmt.length===1?' קבלה בלי סכום ומע״מ':' קבלות בלי סכום ומע״מ')+'</b>'+noAmt.map(x=>'<div class="small">'+esc(phTitle(x))+': '+esc(x.xErr)+'</div>').join('')+'<div class="small muted">אנסה שוב לבד כשתחזור לאפליקציה. אפשר גם ללחוץ על העיפרון בקבלה ולהזין סכום ושיוך ידנית.</div><button class="btn small" data-act="reread">קרא עכשיו</button></div>';
     if(ph.length){
       h+='<div class="rc-st small"><span class="num">'+ph.length+'</span> בתיק'+
          (inD?'<span class="ck on">✓ '+inD+' ב-Drive</span>':'')+(lat.length?'<span class="ck">'+lat.length+' מהמייל יעלו ל-Drive ב-8</span>':'')+'</div>'+
@@ -2401,6 +2444,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='viewphoto')viewPhoto(b.dataset.id);
   else if(a==='editphoto')editPhoto(b.dataset.id);
   else if(a==='reread')rereadPhotos();
+  else if(a==='fromlink')linkTap();
   else if(a==='retrydrive'){$('modal').hidden=true;retryDrive(b.dataset.id);}
   else if(a==='sendall')sendAll();
   else if(a==='sendlink')sendLink();
@@ -2460,7 +2504,10 @@ render();
   else await checkSent();
   verifyDrive();
   if(S.caps.mcp&&!S.P.sent&&(!S.P.scannedAt||Date.now()-S.P.scannedAt>20*3600e3||S.P.emails.some(e=>!e.date)))scan();
-  NAV.base=pid(S.p);try{history.replaceState({yv:'base',p:NAV.base},'');}catch(_){}
+  /* shared to the app from an SMS (share_target in the manifest): bring the receipt in the link */
+  const shared=(()=>{const q=new URLSearchParams(location.search);return [q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join(' ');})();
+  NAV.base=pid(S.p);try{history.replaceState({yv:'base',p:NAV.base},'',shared?location.pathname:undefined);}catch(_){}
+  if(shared){S.tab='rc';render();importLinks(shared);}
   if(S.caps.sample&&S.P.photos.some(x=>unread(x)))rereadPhotos();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.ready&&!S.P.sent&&(S.P.draft||nextDue(S.p).days<=0))checkSent();});
 })();
