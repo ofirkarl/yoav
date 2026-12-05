@@ -1082,6 +1082,7 @@ async function extractPhoto(ph,blob){
   if(ph.cat==='other'){const g=autoCat(ph);if(g)ph.cat=g;}
   const mm=parseInt(r.month,10),yy=parseInt(r.year,10);if(mm>=1&&mm<=12){ph.dm=mm;if(yy>2000&&yy<2100)ph.dy=yy;}if(!ph.m&&(mm===S.p.m1||mm===S.p.m1+1))ph.m=mm;
   ph.det=(ph.amt==null&&!ph.ven)?2:3; /* nothing read: keep it on the to-read list */
+  if(ph.det<3)ph.xErr='Gemini לא מצא סכום. התשובה: '+JSON.stringify(parts[0]).slice(0,160);
   savePeriod();
 }
 /* still needs reading; also catches receipts an earlier version marked read with nothing in them */
@@ -1094,7 +1095,7 @@ async function readWithRetry(ph,blob){
     if(wait){S.busy.photo='מנסה שוב לקרוא סכום ומע״מ';render();await sleep(wait);}
     try{await extractPhoto(ph,blob);if((ph.det||0)>=3){delete ph.xErr;savePeriod();return true;}}catch(e){last=e;if(e&&(e.code==='not_granted'||e.code==='rate_limited'||e.code==='sampling_disabled'))break;}
   }
-  ph.xErr=last?(last.code?sampleErr(last):String(last.message||last)):'הקריאה לא החזירה סכום';savePeriod();scheduleHeal();
+  ph.xErr=last?(last.code?sampleErr(last):String(last.message||last)):(ph.xErr||'הקריאה לא החזירה סכום');savePeriod();scheduleHeal();
   return false;
 }
 /* quiet self-repair: when the page is back in view, finish what failed (Drive, amounts) without a button */
@@ -1119,7 +1120,7 @@ async function rereadPhotos(){
   const list=S.P.photos.filter(x=>unread(x));
   /* each receipt keeps its own result, so the card shows why the one that failed failed */
   for(let i=0;i<list.length;i++){const x=list[i];S.busy.det='קורא סוג ומע"מ '+(i+1)+'/'+list.length;render();
-    try{await extractPhoto(x);if((x.det||0)>=3)delete x.xErr;else x.xErr='הקריאה לא החזירה סכום';}
+    try{await extractPhoto(x);if((x.det||0)>=3)delete x.xErr;else x.xErr=x.xErr||'הקריאה לא החזירה סכום';}
     catch(e){x.xErr=e&&e.code?sampleErr(e):String((e&&e.message)||e);if(e&&(e.code==='not_granted'||e.code==='rate_limited'))break;}
     savePeriod();}
   S.busy.det='';render();
@@ -2087,7 +2088,8 @@ function editPhoto(id){
     '<label class="fld"><span>תיאור</span><input name="svc" value="'+esc(x.svc||'')+'" placeholder="על מה הקבלה"></label>'+
     '<label class="fld"><span>סוג הוצאה</span><select name="et">'+ETYPES.map(t=>'<option'+(typeOf(x)===t?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>'+
     '<label class="fld"><span>מע"מ ₪ (ריק = חישוב 18%, 0 = פטור)</span><input name="vat" class="num" inputmode="decimal" dir="ltr" value="'+(x.vk==='none'?'0':typeof x.vat==='number'?x.vat:'')+'" placeholder="'+(vatOf(x)&&vatOf(x).v?vatOf(x).v:'')+'"></label>'+
-    '<div class="rc-row"><button class="btn primary" type="submit">שמור</button><button type="button" class="btn danger" data-act="delphoto" data-id="'+esc(x.id)+'">מחק קבלה</button></div></form>';
+    (x.xErr?'<div class="small" style="color:var(--warn,#b4541a)">'+esc(x.xErr)+'</div>':'')+
+    '<div class="rc-row"><button class="btn primary" type="submit">שמור</button><button type="button" class="btn" data-act="readone" data-id="'+esc(x.id)+'">קרא שוב</button><button type="button" class="btn danger" data-act="delphoto" data-id="'+esc(x.id)+'">מחק קבלה</button></div></form>';
   m.hidden=false;
 }
 document.addEventListener('submit',ev=>{
@@ -2516,6 +2518,9 @@ document.addEventListener('click',async ev=>{
   else if(a==='editphoto')editPhoto(b.dataset.id);
   else if(a==='reread')rereadPhotos();
   else if(a==='fromlink')linkTap();
+  else if(a==='readone'){const x=S.P.photos.find(p=>p.id===b.dataset.id);if(!x)return;$('modal').hidden=true;delete x.man;x.det=0;S.busy.det='קורא את הקבלה';render();
+    try{await extractPhoto(x);if((x.det||0)>=3)delete x.xErr;else x.xErr=x.xErr||'הקריאה לא החזירה סכום';}catch(e){x.xErr=e&&e.code?sampleErr(e):String((e&&e.message)||e);}
+    S.busy.det='';savePeriod();render();}
   else if(a==='openblob'){const w=window.open('','_blank');try{const bl=await blobOf(b.dataset.id);const u=URL.createObjectURL(bl);if(w)w.location.href=u;else location.href=u;}catch(_){if(w)w.close();S.msg.photo='הקובץ לא נמצא בטלפון. פתח אותו מהתיקייה ב-Drive.';render();}}
   else if(a==='smsdel'){(S.P.smsPages||[]).splice(+b.dataset.i,1);savePeriod();render();}
   else if(a==='inboxon'||a==='inboxnew'){if(a==='inboxnew'&&!confirm('ליצור כתובת חדשה? הכתובת הישנה תפסיק לעבוד, וצריך לעדכן אותה ב-MacroDroid.'))return;S.settings.inboxKey=inboxKeyNew();saveSettings();render();}
