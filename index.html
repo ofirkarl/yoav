@@ -1371,23 +1371,30 @@ async function importLinks(text){
 /* ---------- automatic: receipt SMS forwarded by the phone (MacroDroid) wait in yoav-inbox until the app opens ---------- */
 const INBOX=()=>{const u=(window.YOAV_CONFIG||{}).INBOX_URL,k=S.settings.inboxKey;return u&&k?u+'?k='+encodeURIComponent(k):'';};
 let inboxAt=0,inboxBusy=false;
-async function pullInbox(){
-  const base=INBOX();if(!base||!S.caps.assets||inboxBusy||Date.now()-inboxAt<60000)return;
-  if(S.busy.photo){setTimeout(pullInbox,5000);return;} /* another save is running: come back in a moment */
+let inboxNote='';
+const hhmm=()=>new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+async function pullInbox(force){
+  const base=INBOX();
+  if(!base){inboxNote='';return;}
+  if(!S.caps.assets){inboxNote='לא בדקתי: שמירת קבצים לא זמינה.';return;}
+  if(inboxBusy||(!force&&Date.now()-inboxAt<60000))return;
+  if(!force&&(S.busy.photo||S.busy.load)){setTimeout(pullInbox,3000);return;} /* another save is running: come back in a moment */
   inboxBusy=true;inboxAt=Date.now();
   try{
-    const rows=await fetch(base).then(r=>r.ok?r.json():[]).catch(()=>[]);
-    if(!Array.isArray(rows)||!rows.length)return;
-    let ok=0;
+    let rows;
+    try{const r=await fetch(base,{cache:'no-store'});if(!r.ok)throw {message:'השרת החזיר '+r.status};rows=await r.json();}
+    catch(e){inboxNote='בדיקה '+hhmm()+': לא הצלחתי להגיע לשרת ('+((e&&e.message)||'שגיאת רשת')+').';return;}
+    if(!Array.isArray(rows)||!rows.length){inboxNote='בדיקה '+hhmm()+': אין הודעות חדשות.';return;}
+    let ok=0,later=0;
     for(const row of rows){
       const urls=pickUrls(row.body);let done=true;
-      for(const u of urls){S.busy.photo='מוסיף קבלה מ-SMS';render();const r=await importOne(u);if(r.st==='ok')ok++;if(r.st==='later'||r.st==='err')done=false;}
+      for(const u of urls){S.busy.photo='מוסיף קבלה מ-SMS';render();const r=await importOne(u);if(r.st==='ok')ok++;if(r.st==='later'||r.st==='err'){done=false;later++;}}
       if(done||Date.now()-new Date(row.created_at)>14*864e5)await fetch(base+'&id='+row.id,{method:'DELETE'}).catch(()=>{});
     }
-    S.busy.photo='';
+    inboxNote='בדיקה '+hhmm()+': '+rows.length+' הודעות, '+ok+' נקלטו'+(later?', '+later+' לא נקלטו עדיין (אנסה שוב בפתיחה הבאה)':'')+'.';
     if(ok){S.msg.photoOk='✓ '+(ok===1?'קבלה מ-SMS נוספה':ok+' קבלות מ-SMS נוספו')+' לתיק.';}
-    render();
-  }finally{inboxBusy=false;S.busy.photo='';}
+  }catch(e){inboxNote='בדיקה '+hhmm()+': שגיאה ('+((e&&e.message)||e)+').';}
+  finally{inboxBusy=false;S.busy.photo='';render();}
 }
 function keepInboxKey(){try{if(S.settings.inboxKey)localStorage.setItem('yv:inboxKey',S.settings.inboxKey);}catch(_){}}
 function inboxKeyNew(){const a=new Uint8Array(24);crypto.getRandomValues(a);return btoa(String.fromCharCode(...a)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
@@ -2436,9 +2443,9 @@ function renderSettings(){
   }
   h+=secPlain('קבלות מ-SMS','כל SMS עם קבלה וקישור');
   if(!S.settings.inboxKey)h+='<div class="small muted">כשמגיע SMS עם קבלה, אפליקציית אוטומציה בטלפון (MacroDroid) שולחת אותו ליואב, והקבלה נכנסת לתיק לבד בפעם הבאה שפותחים את האפליקציה.</div><div class="row-btns"><button class="btn" data-act="inboxon">הפעל</button><button class="btn" data-act="inboxpaste">יש לי כבר כתובת</button></div>';
-  else h+='<div class="small muted">ב-MacroDroid: מאקרו חדש. <b>טריגר:</b> SMS התקבל, תוכן מכיל "קבלה" (ועוד טריגר כזה עם "חשבונית"). <b>פעולה:</b> HTTP Request, שיטה POST, הכתובת שלמטה, גוף הבקשה: <span dir="ltr">[sms_message]</span> (טקסט רגיל).</div>'+
+  else h+='<div class="small muted">ב-MacroDroid: מאקרו חדש. <b>טריגר:</b> התראה התקבלה (Notification Received) מאפליקציית ההודעות, תוכן מכיל "קבלה" (ועוד טריגר כזה עם "חשבונית"). <b>פעולה:</b> HTTP Request, שיטה POST, הכתובת שלמטה, גוף הבקשה: <span dir="ltr">[notification]</span>.</div>'+
     '<div class="field"><label class="small muted" for="inboxUrl">הכתובת (סודית, רק לטלפון שלך)</label><input id="inboxUrl" dir="ltr" readonly value="'+esc(INBOX())+'"></div>'+
-    '<div class="row-btns"><button class="btn primary" data-act="inboxcopy">העתק כתובת</button><button class="btn link small" data-act="inboxnew">כתובת חדשה</button></div>';
+    '<div class="row-btns"><button class="btn primary" data-act="inboxcopy">העתק כתובת</button><button class="btn" data-act="inboxpull">בדוק עכשיו</button><button class="btn link small" data-act="inboxnew">כתובת חדשה</button></div>'+(inboxNote?'<div class="small muted" role="status">'+esc(inboxNote)+'</div>':'');
   h+='</section>';
   if(S.P.sent===null||!S.P.sent)h+='<div class="row-btns"><button class="btn link small" data-act="marksent">כבר שלחתי את התיק של '+esc(periodName(S.p))+'</button></div>';
   return h;
@@ -2526,6 +2533,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='smsdel'){(S.P.smsPages||[]).splice(+b.dataset.i,1);savePeriod();render();}
   else if(a==='inboxon'||a==='inboxnew'){if(a==='inboxnew'&&!confirm('ליצור כתובת חדשה? הכתובת הישנה תפסיק לעבוד, וצריך לעדכן אותה ב-MacroDroid.'))return;S.settings.inboxKey=inboxKeyNew();try{localStorage.setItem('yv:inboxKey',S.settings.inboxKey);}catch(_){}saveSettings();render();}
   else if(a==='inboxpaste'){let v='';try{v=await navigator.clipboard.readText();}catch(_){}if(!/[?&]k=[A-Za-z0-9_-]{24,64}/.test(v||''))v=prompt('הדבק את הכתובת מ-MacroDroid:')||'';const m=/[?&]k=([A-Za-z0-9_-]{24,64})/.exec(v);if(!m){alert('לא מצאתי מפתח בכתובת הזו.');return;}S.settings.inboxKey=m[1];keepInboxKey();saveSettings();render();inboxAt=0;pullInbox();}
+  else if(a==='inboxpull'){inboxNote='בודק…';render();await pullInbox(true);}
   else if(a==='inboxcopy'){const v=INBOX();try{await navigator.clipboard.writeText(v);b.textContent='✓ הועתק';}catch(_){const i=$('inboxUrl');if(i){i.select();document.execCommand('copy');b.textContent='✓ הועתק';}}}
   else if(a==='retrydrive'){$('modal').hidden=true;retryDrive(b.dataset.id);}
   else if(a==='sendall')sendAll();
