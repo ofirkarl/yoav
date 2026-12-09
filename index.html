@@ -1244,6 +1244,7 @@ function editDetails(kind,id){
   const m=$('modal');
   m.innerHTML='<div class="box"><b>סכום וסוג שירות</b>'+
     '<div class="field"><label for="edAmt" class="small muted">סכום כולל מע"מ ('+esc(x.cur||'₪')+')</label><input id="edAmt" type="number" step="0.01" min="0" inputmode="decimal" dir="ltr" value="'+(typeof x.amt==='number'?x.amt:'')+'"></div>'+
+    '<div class="field"><label for="edVat" class="small muted">מע"מ ₪ (ריק = חישוב 18%, 0 = פטור)</label><input id="edVat" type="text" inputmode="decimal" dir="ltr" value="'+(x.vk==='none'?'0':typeof x.vat==='number'?x.vat:'')+'"></div>'+
     '<div class="field"><label for="edSvc" class="small muted">סוג השירות</label><input id="edSvc" type="text" maxlength="80" value="'+esc(x.svc||'')+'"></div>'+
     (kind==='p'?'<div class="field"><label for="edMon" class="small muted">חודש החשבונית (לשם הקובץ)</label><select id="edMon"><option value="">לא צוין</option>'+[S.p.m1,S.p.m1+1].map(mm=>'<option value="'+mm+'"'+(x.m===mm?' selected':'')+'>'+HM[mm-1]+' ('+mm+')</option>').join('')+'</select></div>':'')+
     '<div class="row-btns"><button class="btn primary" id="edOk">שמור</button><button class="btn" id="edNo">ביטול</button></div></div>';
@@ -1252,6 +1253,7 @@ function editDetails(kind,id){
   $('edNo').onclick=close;
   $('edOk').onclick=()=>{
     const v=parseFloat($('edAmt').value);x.amt=isFinite(v)&&v>=0?Math.round(v*100)/100:null;if(!x.cur)x.cur='₪';
+    {const vs=$('edVat').value.trim(),vv=parseFloat(vs.replace(/[^\d.]/g,''));if(vs===''){delete x.vat;x.vk='in';}else if(vv===0){x.vat=null;x.vk='none';}else if(isFinite(vv)){x.vat=Math.round(vv*100)/100;x.vk='in';}}
     x.svc=$('edSvc').value.trim().slice(0,80);x.det=1;x.ta=1;if($('edMon')){const mv=parseInt($('edMon').value,10);if(mv)x.m=mv;else delete x.m;}close();savePeriod();render();
   };
   $('edAmt').focus();
@@ -2390,6 +2392,8 @@ function askTax(x){return (x.ded==='unsure'||x.ded==='no')&&typeof x.tax!=='bool
 function needsType(x){return !!x.det&&typeOf(x)==='אחר';}
 /* not read to the end: no amount yet. stays in progress, never in the list */
 function needsRead(x){return !x.det||typeof x.amt!=='number';}
+/* VAT not separated yet (foreign currency has no Israeli VAT to separate) */
+function needsVat(x){return (x.cur||'₪')==='₪'&&!vatOf(x);}
 function undecidedMail(e){return !e.v&&!e.own&&inPeriod(e)&&!isHidden(e.from)&&!isAnnual(e.from)&&typeof e.inc!=='boolean'&&!(S.settings.autoSenders||[]).includes(e.from);}
 function itemDate(x){if(x.items&&x.items[0]&&x.items[0].d)return String(x.items[0].d).slice(0,5);return dm(x.date||x.ts);}
 function itemTs(x){const t=new Date(x.date||x.ts||0).getTime();return isNaN(t)?0:t;}
@@ -2403,6 +2407,7 @@ function todoList(){
   docItems().forEach(it=>{
     if(askTax(it.x))out.push({k:'tax',it});
     else if(needsRead(it.x))out.push({k:'unread',it});
+    else if(needsVat(it.x))out.push({k:'vat',it});
     else if(needsType(it.x))out.push({k:'type',it});
   });
   return out;
@@ -2420,7 +2425,7 @@ function taskCard(t){
     acts='<div class="tk-acts"><button class="tb pri" data-act="mailin" data-id="'+esc(e.id)+'">לתיק</button><button class="tb" data-act="notmine" data-id="'+esc(e.id)+'">לא שלי</button></div>';
   }else{
     const it=t.it,x=it.x,kid='data-k="'+it.k+'" data-id="'+esc(x.id)+'"';amt=amtTxt(x);
-    const sub=t.k==='tax'?'מוכרת במס?':t.k==='type'?'איזה סוג הוצאה?':S.busy.det?'נקראת עכשיו':'לא נקראה עד הסוף, חסר סכום';
+    const sub=t.k==='tax'?'מוכרת במס?':t.k==='type'?'איזה סוג הוצאה?':t.k==='vat'?'חסר סכום המע״מ':S.busy.det?'נקראת עכשיו':'לא נקראה עד הסוף, חסר סכום';
     ic='<span class="tk-ic ask">'+Q_ICON+'</span>';
     who='<button class="tk-who" '+openAttr(it)+'><b>'+esc(whoOf(it))+'</b><small><span class="num">'+esc(itemDate(x))+'</span> · '+esc(sub)+'</small></button>';
     if(t.k==='tax')acts='<div class="tk-acts"><button class="tb pri" data-act="tax" data-v="1" '+kid+'>מוכרת</button><button class="tb" data-act="tax" data-v="0" '+kid+'>לא מוכרת</button></div>';
@@ -2435,7 +2440,7 @@ function taskCard(t){
 const FSORT=[['name','שם'],['type','סוג'],['date','תאריך'],['amt','סכום']];
 const FDIR0={type:1,date:-1,amt:-1,name:1};
 try{const o=JSON.parse(localStorage.getItem('yv:fsort')||'null');if(o&&FDIR0[o.k]){S.fsort=o.k;S.fdir=o.d===1?1:-1;}}catch(_){}
-function filedItems(){return docItems().filter(it=>!askTax(it.x)&&!needsType(it.x)&&!needsRead(it.x));}
+function filedItems(){return docItems().filter(it=>!askTax(it.x)&&!needsType(it.x)&&!needsRead(it.x)&&!needsVat(it.x));}
 function nis(x){return typeof x.amt==='number'&&(!x.cur||x.cur==='₪')?x.amt:0;}
 function tyOf(x){return x.det?typeOf(x):'עוד נקרא';}
 function rowHtml(it){
