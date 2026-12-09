@@ -634,8 +634,10 @@ h1.brand .mark{width:30px;height:30px}
 .rc-acts{display:flex;gap:8px}
 .rc-acts .tb{min-height:50px;font-size:15px;border-radius:14px;white-space:nowrap;padding:0 10px}
 .rc-acts .tb:last-child{flex:.7}
-.rc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 10px;padding-top:6px}
-.rc-grid .rc-th{width:auto}
+.rc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 10px;padding-top:6px}
+.rc-grid .rc-th{width:auto;min-width:0}
+.rc-grid .rc-cap{min-width:0}
+.tk-top,.tk-who,.ml,.fr{min-width:0}
 .rc-grid .rc-open{width:100%;height:auto;aspect-ratio:3/4}
 .ml-list{display:flex;flex-direction:column}
 .ml{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
