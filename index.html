@@ -1131,24 +1131,49 @@ async function extractMails(list){
   const sample=S.caps.sample;if(!sample||!S.caps.mcp)return;
   const all=list.filter(e=>!e.det||(e.amt==null&&!e.ta)).slice(0,40);if(!all.length)return;
   const todo=[];
-  for(let i=0;i<all.length;i++){
-    const e=all[i];
-    S.busy.det='קורא חשבונית מצורפת '+(i+1)+'/'+all.length;render();
-    if(!attMeta.has(e.id))await loadAttachments(e);
+  /* the counter counts only mails that carry an invoice/receipt file */
+  S.busy.det='בודק אילו מיילים מכילים חשבונית';render();
+  for(const e of all)if(!attMeta.has(e.id))await loadAttachments(e);
+  const withDoc=all.filter(e=>(attMeta.get(e.id)||[]).some(a=>attKind(a)));
+  for(const e of all)if(!withDoc.includes(e)){e.ta=1;if(!e.det)todo.push(e);}
+  for(let i=0;i<withDoc.length;i++){
+    const e=withDoc[i];
+    S.busy.det='קורא חשבונית '+(i+1)+'/'+withDoc.length;S.busy.id=e.id;render();
     const ok=await extractFromAttachment(e);e.ta=1;
     if(ok)savePeriod();else if(!e.det)todo.push(e);
   }
+  S.busy.id='';
   for(let i=0;i<todo.length;i+=10){
     const chunk=todo.slice(i,i+10);
-    S.busy.det='קורא מיילים '+Math.min(i+10,todo.length)+'/'+todo.length;render();
+    S.busy.det='מחפש סכום בגוף המייל';render();
     for(const e of chunk)if(!bodyCache.has(e.id))await loadAttachments(e);
-    S.busy.det='מחלץ סכומים '+Math.min(i+10,todo.length)+'/'+todo.length;render();
     const data=chunk.map(e=>({id:e.id,sender:e.name+' <'+e.from+'>',subject:e.sub,attachments:e.att||[],text:((e.snip||'')+' '+(bodyCache.get(e.id)||'')).trim()}));
     const res=await sample.json(MAIL_PROMPT+JSON.stringify(data));
     const arr=Array.isArray(res)?res:[];
     chunk.forEach((e,k)=>{const r=arr.find(x=>x&&x.id===e.id)||arr[k];if(r)applyDetail(e,r);});
     savePeriod();
   }
+}
+/* read one mail again on demand: its attachment first, then the mail text; never lose a value already found */
+async function readMail(e){
+  const sample=S.caps.sample;if(!sample||!S.caps.mcp||S.busy.det)return;
+  const keep={amt:e.amt,cur:e.cur,vat:e.vat,vk:e.vk,svc:e.svc,et:e.et};
+  S.busy.det='קורא את '+(e.name||'החשבונית');S.busy.id=e.id;render();
+  try{
+    if(!attMeta.has(e.id))await loadAttachments(e);
+    let ok=await extractFromAttachment(e);e.ta=1;
+    if(!ok||typeof e.amt!=='number'){
+      if(!bodyCache.has(e.id))await loadAttachments(e);
+      const res=await sample.json(MAIL_PROMPT+JSON.stringify([{id:e.id,sender:e.name+' <'+e.from+'>',subject:e.sub,attachments:e.att||[],text:((e.snip||'')+' '+(bodyCache.get(e.id)||'')).trim()}]));
+      const r=Array.isArray(res)?res[0]:res;if(r&&typeof r==='object')applyDetail(e,r);
+    }
+    if(typeof e.amt!=='number'&&typeof keep.amt==='number'){e.amt=keep.amt;e.cur=keep.cur;}
+    if(!vatOf(e)&&(typeof keep.vat==='number'||keep.vk)){e.vat=keep.vat;e.vk=keep.vk;}
+    if(!e.svc&&keep.svc)e.svc=keep.svc;
+    if((!e.et||e.et==='אחר')&&keep.et)e.et=keep.et;
+    e.det=e.det||2;
+  }catch(err){S.msg.det=sampleErr(err);}
+  S.busy.det='';S.busy.id='';savePeriod();render();
 }
 async function extractPhoto(ph,blob){
   const sample=S.caps.sample;if(!sample)return;
@@ -2429,14 +2454,14 @@ function taskCard(t){
     acts='<div class="tk-acts"><button class="tb pri" data-act="mailin" data-id="'+esc(e.id)+'">לתיק</button><button class="tb" data-act="notmine" data-id="'+esc(e.id)+'">לא שלי</button></div>';
   }else{
     const it=t.it,x=it.x,kid='data-k="'+it.k+'" data-id="'+esc(x.id)+'"';amt=amtTxt(x);
-    const sub=t.k==='tax'?'מוכרת במס?':t.k==='type'?'איזה סוג הוצאה?':t.k==='vat'?'חסר סכום המע״מ':S.busy.det?'נקראת עכשיו':'לא נקראה עד הסוף, חסר סכום';
+    const sub=t.k==='tax'?'מוכרת במס?':t.k==='type'?'איזה סוג הוצאה?':S.busy.id===x.id?'נקראת עכשיו':t.k==='vat'?'חסר סכום המע״מ':'לא נקראה עד הסוף, חסר סכום';
     ic='<span class="tk-ic ask">'+Q_ICON+'</span>';
     who='<button class="tk-who" '+openAttr(it)+'><b>'+esc(whoOf(it))+'</b><small><span class="num">'+esc(itemDate(x))+'</span> · '+esc(sub)+'</small></button>';
     if(t.k==='tax')acts='<div class="tk-acts"><button class="tb pri" data-act="tax" data-v="1" '+kid+'>מוכרת</button><button class="tb" data-act="tax" data-v="0" '+kid+'>לא מוכרת</button></div>';
     else if(t.k==='type'){
       const more=!!S.show['ty:'+x.id];const list=more?ETYPES.filter(y=>y!=='אחר'):QUICK_TYPES;
       acts='<div class="chips">'+list.map(y=>'<button class="chp" data-act="settype" data-t="'+esc(y)+'" '+kid+'>'+esc(y)+'</button>').join('')+(more?'':'<button class="chp more" data-act="toggle" data-key="ty:'+esc(x.id)+'">עוד…</button>')+'</div>';
-    }else acts='<div class="tk-acts"><button class="tb pri" data-act="'+(it.k==='p'?'reread':'extract')+'"'+(S.busy.det||!S.caps.sample?' disabled':'')+'>קרא שוב</button>'+(it.k==='p'?'<button class="tb" data-act="editphoto" data-id="'+esc(x.id)+'">הזן ידנית</button>':'<button class="tb" data-act="edit" data-kind="m" data-id="'+esc(x.id)+'">הזן ידנית</button>')+'</div>';
+    }else acts='<div class="tk-acts"><button class="tb pri" data-act="'+(it.k==='p'?'readone':'mailread')+'" data-id="'+esc(x.id)+'"'+(S.busy.det||!S.caps.sample?' disabled':'')+'>קרא שוב</button>'+(it.k==='p'?'<button class="tb" data-act="editphoto" data-id="'+esc(x.id)+'">הזן ידנית</button>':'<button class="tb" data-act="edit" data-kind="m" data-id="'+esc(x.id)+'">הזן ידנית</button>')+'</div>';
   }
   return '<div class="task"><div class="tk-top">'+ic+who+(amt?'<span class="tk-amt num">'+esc(amt)+'</span>':'')+'</div>'+acts+'</div>';
 }
@@ -2784,10 +2809,11 @@ document.addEventListener('click',async ev=>{
   else if(a==='viewphoto')viewPhoto(b.dataset.id);
   else if(a==='editphoto')editPhoto(b.dataset.id);
   else if(a==='reread')rereadPhotos();
+  else if(a==='mailread'){const e=S.P.emails.find(m=>m.id===b.dataset.id);if(e)readMail(e);}
   else if(a==='fromlink')linkTap();
-  else if(a==='readone'){const x=S.P.photos.find(p=>p.id===b.dataset.id);if(!x)return;$('modal').hidden=true;delete x.man;x.det=0;S.busy.det='קורא את הקבלה';render();
+  else if(a==='readone'){const x=S.P.photos.find(p=>p.id===b.dataset.id);if(!x)return;$('modal').hidden=true;delete x.man;x.det=0;S.busy.det='קורא את הקבלה';S.busy.id=x.id;render();
     try{await extractPhoto(x);if((x.det||0)>=3)delete x.xErr;else x.xErr=x.xErr||'הקריאה לא החזירה סכום';}catch(e){x.xErr=e&&e.code?sampleErr(e):String((e&&e.message)||e);}
-    S.busy.det='';savePeriod();render();}
+    S.busy.det='';S.busy.id='';savePeriod();render();}
   else if(a==='openblob'){const w=window.open('','_blank');try{const bl=await blobOf(b.dataset.id);const u=URL.createObjectURL(bl);if(w)w.location.href=u;else location.href=u;}catch(_){if(w)w.close();S.msg.photo='הקובץ לא נמצא בטלפון. פתח אותו מהתיקייה ב-Drive.';render();}}
   else if(a==='smsdel'){(S.P.smsPages||[]).splice(+b.dataset.i,1);savePeriod();render();}
   else if(a==='inboxon'||a==='inboxnew'){if(a==='inboxnew'&&!confirm('ליצור כתובת חדשה? הכתובת הישנה תפסיק לעבוד, וצריך לעדכן אותה ב-MacroDroid.'))return;S.settings.inboxKey=inboxKeyNew();try{localStorage.setItem('yv:inboxKey',S.settings.inboxKey);}catch(_){}saveSettings();render();}
