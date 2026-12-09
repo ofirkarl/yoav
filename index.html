@@ -630,6 +630,9 @@ h1.brand .mark{width:30px;height:30px}
 .fr-d{color:var(--muted);font-size:13px}
 .fr-a{font-family:var(--display)}
 .fr:active{background:var(--accent-soft)}
+.fr.fx{background:rgba(18,64,71,.045)}
+.fr-n{display:flex;flex-direction:column;align-items:center;min-width:0}
+.fr-fx{font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap}
 .fl-foot{display:flex;justify-content:space-between;padding:11px 12px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 .fl-foot b{color:var(--ink);font-family:var(--display)}
 /* one page: search + sort */
@@ -2395,7 +2398,7 @@ function needsRead(x){return !x.det||typeof x.amt!=='number';}
 /* VAT not separated yet (foreign currency has no Israeli VAT to separate) */
 function needsVat(x){return (x.cur||'₪')==='₪'&&!vatOf(x);}
 function undecidedMail(e){return !e.v&&!e.own&&inPeriod(e)&&!isHidden(e.from)&&!isAnnual(e.from)&&typeof e.inc!=='boolean'&&!(S.settings.autoSenders||[]).includes(e.from);}
-function itemDate(x){if(x.items&&x.items[0]&&x.items[0].d)return String(x.items[0].d).slice(0,5);return dm(x.date||x.ts);}
+function itemDate(x){if(x.items&&x.items[0]&&x.items[0].d)return String(x.items[0].d).slice(0,5).replace(/[\/\-]/g,'.');return dm(x.date||x.ts);}
 function itemTs(x){const t=new Date(x.date||x.ts||0).getTime();return isNaN(t)?0:t;}
 function openAttr(it){return it.k==='p'?'data-act="viewphoto" data-id="'+esc(it.x.id)+'"':'data-act="openmail" data-id="'+esc(it.x.id)+'"';}
 function findDoc(k,id){return k==='p'?S.P.photos.find(x=>x.id===id):S.P.emails.find(x=>x.id===id);}
@@ -2443,9 +2446,17 @@ try{const o=JSON.parse(localStorage.getItem('yv:fsort')||'null');if(o&&FDIR0[o.k
 function filedItems(){return docItems().filter(it=>!askTax(it.x)&&!needsType(it.x)&&!needsRead(it.x)&&!needsVat(it.x));}
 function nis(x){return typeof x.amt==='number'&&(!x.cur||x.cur==='₪')?x.amt:0;}
 function tyOf(x){return x.det?typeOf(x):'עוד נקרא';}
-function rowHtml(it){
-  const x=it.x;
-  return '<button class="fr" '+openAttr(it)+'><span class="fr-nm">'+esc(whoOf(it))+(countOf(x)>1?' <small class="muted num">×'+countOf(x)+'</small>':'')+'</span><span class="fr-t">'+esc(tyOf(x))+'</span><span class="fr-d num">'+esc(itemDate(x))+'</span><span class="fr-a num">'+(typeof x.amt==='number'?esc(money(x.amt,x.cur)):'<small class="muted">—</small>')+'</span></button>';
+/* fixed suppliers: which one of the expected this receipt is (1/2, 2/2) */
+function fixedMarks(){
+  const by={},out=new Map();
+  filedItems().forEach(it=>{const id=it.x.v||(it.x.cat&&it.x.cat!=='other'?it.x.cat:'');if(id)(by[id]||(by[id]=[])).push(it.x);});
+  Object.keys(by).forEach(id=>{const v=vendors().find(w=>w.id===id);if(!v)return;const need=isFlex(v)?0:(+v.expect||1);let c=0;
+    by[id].sort((a,b)=>itemTs(a)-itemTs(b)).forEach(x=>{c+=countOf(x);out.set(x,need?'קבועה · '+Math.min(c,need)+'/'+need:'קבועה');});});
+  return out;
+}
+function rowHtml(it,fx){
+  const x=it.x,f=fx&&fx.get(x);
+  return '<button class="fr'+(f?' fx':'')+'" '+openAttr(it)+'><span class="fr-n"><span class="fr-nm">'+esc(whoOf(it))+(countOf(x)>1?' <small class="muted num">×'+countOf(x)+'</small>':'')+'</span>'+(f?'<small class="fr-fx num">'+esc(f)+'</small>':'')+'</span><span class="fr-t">'+esc(tyOf(x))+'</span><span class="fr-d num">'+esc(itemDate(x))+'</span><span class="fr-a num">'+(typeof x.amt==='number'?esc(money(x.amt,x.cur)):'<small class="muted">—</small>')+'</span></button>';
 }
 function filedBody(){
   const k=S.fsort||'type',dir=S.fdir||FDIR0[k];
@@ -2454,9 +2465,9 @@ function filedBody(){
   if(q)list=list.filter(it=>{const x=it.x;return [whoOf(it),tyOf(x),x.svc,x.sub,x.name,typeof x.amt==='number'?String(x.amt):'',itemDate(x)].filter(Boolean).join(' ').toLowerCase().includes(q);});
   if(!list.length)return '<div class="calm fl-empty">'+(q?'לא נמצאה קבלה שמתאימה ל"'+esc(S.fq.trim())+'".':'עוד אין קבלות בתקופה. מצלמים בכפתור המצלמה למטה.')+'</div>';
   let tot=0;list.forEach(it=>tot+=nis(it.x));
-  const byDate=(a,b)=>itemTs(a.x)-itemTs(b.x);
+  const byDate=(a,b)=>itemTs(a.x)-itemTs(b.x),FX=fixedMarks();
   const cmp=k==='date'?byDate:k==='amt'?(a,b)=>(typeof a.x.amt==='number'?a.x.amt:-1e12)-(typeof b.x.amt==='number'?b.x.amt:-1e12):k==='type'?(a,b)=>tyOf(a.x).localeCompare(tyOf(b.x),'he'):(a,b)=>String(whoOf(a)).localeCompare(String(whoOf(b)),'he');
-  const body=list.sort((a,b)=>dir*cmp(a,b)||byDate(b,a)).map(rowHtml).join('');
+  const body=list.sort((a,b)=>dir*cmp(a,b)||byDate(b,a)).map(it=>rowHtml(it,FX)).join('');
   return body+'<div class="fl-foot"><span>'+(q?'סה״כ בחיפוש':'סה״כ')+'</span><b class="num">'+esc(money(Math.round(tot*100)/100,'₪'))+'</b></div>';
 }
 function fsearch(){
