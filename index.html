@@ -630,6 +630,25 @@ h1.brand .mark{width:30px;height:30px}
 .fr:active{background:var(--accent-soft)}
 .fl-foot{display:flex;justify-content:space-between;padding:11px 14px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 .fl-foot b{color:var(--ink);font-family:var(--display)}
+/* one page: search + sort */
+.top-r{display:flex;align-items:center;gap:6px}
+.icon-btn.gear svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fl-tools{display:flex;flex-direction:column;gap:8px;min-width:0}
+.fq-w{position:relative}
+.fq-w svg{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;pointer-events:none}
+#fq{width:100%;box-sizing:border-box;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--surface-solid);color:var(--ink);font:400 15px var(--body);padding:0 42px 0 14px}
+#fq:focus{outline:2px solid var(--accent);outline-offset:1px}
+.fsort{display:flex;gap:6px}
+.fs{flex:1;min-height:38px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--muted);font:500 14px var(--body);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.fs.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.fs i{font-style:normal;font-size:13px}
+.fr-n{display:flex;flex-direction:column;min-width:0}
+.fr-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr-n>small.fr-t{font-size:12px;color:var(--muted)}
+.fl-empty{padding:14px}
+.folds{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.folds .card{margin:0}
 /* receipts tab */
 .rc-acts{display:flex;gap:8px}
 .rc-acts .tb{min-height:50px;font-size:15px;border-radius:14px;white-space:nowrap;padding:0 10px}
@@ -664,10 +683,8 @@ h1.brand .mark{width:30px;height:30px}
 <div id="app"></div>
 <nav class="tabbar" aria-label="ניווט ראשי">
 <button data-act="tab" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>תיק</span></button>
-<button data-act="tab" data-tab="rc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 11h6M9 15h4"/></svg><span>קבלות</span></button>
 <button class="cam" data-act="shootstart" aria-label="צלם קבלה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7.5 6.5h-3A2.5 2.5 0 0 0 2 9v9a2.5 2.5 0 0 0 2.5 2.5h15A2.5 2.5 0 0 0 22 18V9a2.5 2.5 0 0 0-2.5-2.5h-3z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
 <button data-act="tab" data-tab="sum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><span>סיכום</span></button>
-<button data-act="tab" data-tab="set"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>הגדרות</span></button>
 </nav>
 <div id="splash" hidden><div class="sp-in">
 <div class="sp-brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect class="m-back" x="20" y="6" width="34" height="44" rx="7" fill="#F27766" transform="rotate(8 37 28)"></rect><path class="m-doc" d="M15 12 H35 L47 24 V53 Q47 58 42 58 H15 Q10 58 10 53 V17 Q10 12 15 12 Z" fill="var(--ink)"></path><path d="M35 12 V20 Q35 24 39 24 H47 Z" fill="#F6B27A"></path><path class="m-chk" d="M18 36 L24 42 L36 30" fill="none" stroke="var(--bg)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>יואב</span></div>
@@ -2226,7 +2243,7 @@ function closeTopModal(){
   });
 })();
 /* ---------- checklist-first layout: one screen per tab ---------- */
-const TABS=['home','rc','sum','set'];
+const TABS=['home','sum','set'];
 function monthEnd(y,m){return new Date(y,m,0,23,59);}
 /* per-month view of a fixed item: which months have a document file in hand */
 function vendorView(v){
@@ -2406,24 +2423,47 @@ function taskCard(t){
   }
   return '<div class="task"><div class="tk-top">'+ic+who+(amt?'<span class="tk-amt num">'+esc(amt)+'</span>':'')+'</div>'+acts+'</div>';
 }
-function filedHtml(list){
-  const groups={};
-  list.forEach(it=>{const g=it.x.det?typeOf(it.x):'עוד נקרא';(groups[g]||(groups[g]={a:0,n:0,items:[]})).items.push(it);const x=it.x;groups[g].n+=countOf(x);if(typeof x.amt==='number'&&(!x.cur||x.cur==='₪'))groups[g].a+=x.amt;});
-  const ks=Object.keys(groups).sort((p,q)=>(p==='עוד נקרא')-(q==='עוד נקרא')||groups[q].a-groups[p].a);
-  let tot=0,n=0;
-  const body=ks.map(k=>{const g=groups[k];tot+=g.a;n+=g.n;
-    return '<div class="fg"><div class="fg-h"><b>'+esc(k)+'</b><span class="num">'+g.n+' · '+esc(money(Math.round(g.a*100)/100,'₪'))+'</span></div>'+
-      g.items.sort((a,b)=>itemTs(a.x)-itemTs(b.x)).map(it=>'<button class="fr" '+openAttr(it)+'><span class="fr-n">'+esc(whoOf(it))+(countOf(it.x)>1?' <small class="muted num">×'+countOf(it.x)+'</small>':'')+'</span><span class="fr-d num">'+esc(itemDate(it.x))+'</span><span class="fr-a num">'+(typeof it.x.amt==='number'?esc(money(it.x.amt,it.x.cur)):'<small class="muted">אין סכום</small>')+'</span></button>').join('')+'</div>';
-  }).join('');
-  return '<div class="flist">'+body+'<div class="fl-foot"><span>סה״כ</span><b class="num">'+esc(money(Math.round(tot*100)/100,'₪'))+'</b></div></div>';
+/* filed list: search + sort */
+const FSORT=[['type','סוג'],['date','תאריך'],['amt','סכום'],['name','שם']];
+const FDIR0={type:-1,date:-1,amt:-1,name:1};
+try{const o=JSON.parse(localStorage.getItem('yv:fsort')||'null');if(o&&FDIR0[o.k]){S.fsort=o.k;S.fdir=o.d===1?1:-1;}}catch(_){}
+function filedItems(){return docItems().filter(it=>!askTax(it.x)&&!needsType(it.x));}
+function nis(x){return typeof x.amt==='number'&&(!x.cur||x.cur==='₪')?x.amt:0;}
+function rowHtml(it,showType){
+  const x=it.x;
+  return '<button class="fr" '+openAttr(it)+'><span class="fr-n"><span class="fr-nm">'+esc(whoOf(it))+(countOf(x)>1?' <small class="muted num">×'+countOf(x)+'</small>':'')+'</span>'+(showType?'<small class="fr-t">'+esc(x.det?typeOf(x):'עוד נקרא')+'</small>':'')+'</span><span class="fr-d num">'+esc(itemDate(x))+'</span><span class="fr-a num">'+(typeof x.amt==='number'?esc(money(x.amt,x.cur)):'<small class="muted">אין סכום</small>')+'</span></button>';
+}
+function filedBody(){
+  const k=S.fsort||'type',dir=S.fdir||FDIR0[k];
+  const q=(S.fq||'').trim().toLowerCase();
+  let list=filedItems();
+  if(q)list=list.filter(it=>{const x=it.x;return [whoOf(it),x.det?typeOf(x):'',x.svc,x.sub,x.name,typeof x.amt==='number'?String(x.amt):'',itemDate(x)].filter(Boolean).join(' ').toLowerCase().includes(q);});
+  if(!list.length)return '<div class="calm fl-empty">'+(q?'לא נמצאה קבלה שמתאימה ל"'+esc(S.fq.trim())+'".':'עוד אין קבלות בתקופה. מצלמים בכפתור המצלמה למטה.')+'</div>';
+  let tot=0;list.forEach(it=>tot+=nis(it.x));
+  let body;
+  if(k==='type'){
+    const groups={};
+    list.forEach(it=>{const g=it.x.det?typeOf(it.x):'עוד נקרא';const G=groups[g]||(groups[g]={a:0,n:0,items:[]});G.items.push(it);G.n+=countOf(it.x);G.a+=nis(it.x);});
+    const ks=Object.keys(groups).sort((p,r)=>(p==='עוד נקרא')-(r==='עוד נקרא')||dir*(groups[p].a-groups[r].a));
+    body=ks.map(g=>{const G=groups[g];return '<div class="fg"><div class="fg-h"><b>'+esc(g)+'</b><span class="num">'+G.n+' · '+esc(money(Math.round(G.a*100)/100,'₪'))+'</span></div>'+G.items.sort((a,b)=>itemTs(b.x)-itemTs(a.x)).map(it=>rowHtml(it,false)).join('')+'</div>';}).join('');
+  }else{
+    const cmp=k==='date'?(a,b)=>itemTs(a.x)-itemTs(b.x):k==='amt'?(a,b)=>(typeof a.x.amt==='number'?a.x.amt:-1e12)-(typeof b.x.amt==='number'?b.x.amt:-1e12):(a,b)=>String(whoOf(a)).localeCompare(String(whoOf(b)),'he');
+    body='<div class="fg">'+list.sort((a,b)=>dir*cmp(a,b)).map(it=>rowHtml(it,true)).join('')+'</div>';
+  }
+  return body+'<div class="fl-foot"><span>'+(q?'סה״כ בחיפוש':'סה״כ')+'</span><b class="num">'+esc(money(Math.round(tot*100)/100,'₪'))+'</b></div>';
+}
+function fsortBar(){
+  const k=S.fsort||'type',dir=S.fdir||FDIR0[k];
+  return '<div class="fl-tools"><label class="sr" for="fq">חיפוש קבלה</label><div class="fq-w"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="fq" type="search" autocomplete="off" placeholder="חיפוש ספק, סוג או סכום" value="'+esc(S.fq||'')+'"></div>'+
+    '<div class="fsort" role="group" aria-label="מיון">'+FSORT.map(([v,l])=>'<button class="fs'+(v===k?' on':'')+'" data-act="fsort" data-k="'+v+'" aria-pressed="'+(v===k)+'">'+l+(v===k?'<i aria-label="'+(dir>0?'עולה':'יורד')+'">'+(dir>0?'↑':'↓')+'</i>':'')+'</button>').join('')+'</div></div>';
 }
 function renderHome(){
   const p=S.p,P=S.P;let h='';
   h+='<header class="top"><div class="topline"><h1 class="brand">'+ICON.mark+'<span>יואב</span></h1>'+
-     '<div class="period"><button class="icon-btn" data-act="prev" aria-label="התקופה הקודמת">›</button><div class="name">'+esc(HM[p.m1-1]+'–'+HM[p.m1])+'<small>'+p.y+'</small></div><button class="icon-btn" data-act="next" aria-label="התקופה הבאה">‹</button></div></div></header>';
+     '<div class="top-r"><button class="icon-btn gear" data-act="tab" data-tab="set" aria-label="הגדרות"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>'+'<div class="period"><button class="icon-btn" data-act="prev" aria-label="התקופה הקודמת">›</button><div class="name">'+esc(HM[p.m1-1]+'–'+HM[p.m1])+'<small>'+p.y+'</small></div><button class="icon-btn" data-act="next" aria-label="התקופה הבאה">‹</button></div></div></div></header>';
   h+=statusNotes();
   const nx=nextDue(p),left=nx.days,late=left<0,sent=P.sent,t=fixedTotals();
-  const docs=docItems(),filed=docs.filter(it=>!askTax(it.x)&&!needsType(it.x));let tot=0,n=0;filed.forEach(it=>{n+=countOf(it.x);if(typeof it.x.amt==='number'&&(!it.x.cur||it.x.cur==='₪'))tot+=it.x.amt;});
+  const filed=filedItems();let tot=0,n=0;filed.forEach(it=>{n+=countOf(it.x);tot+=nis(it.x);});
   h+='<section class="st-line'+(late&&!sent?' late':'')+(sent?' sent':'')+'">'+
      '<div class="st-d">'+(sent?'<b>✓</b><span>נשלח</span>':'<b class="num">'+Math.abs(left)+'</b><span>'+(left===0?'היום':late?'באיחור':Math.abs(left)===1?'יום':'ימים')+'</span>')+'</div>'+
      '<div class="st-t"><b>'+(sent?'נשלח ב-'+esc(fmtDay(sent.at)):late?'באיחור, ממתין לשליחה':'הגשה ב-'+esc(fmtDay(dueOf(p))))+'</b><small>'+(t.need?'<span class="num">'+t.have+' מתוך '+t.need+'</span> קבועות בידיים':'')+'</small></div>'+
@@ -2431,52 +2471,37 @@ function renderHome(){
   if(S.msg.sentOk)h+='<div class="note ok">'+esc(S.msg.sentOk)+'</div>';
   if(sent||late||left<=10||(t.need&&t.have>=t.need))h+='<section class="card send-card">'+sendBlock(false)+'</section>';
 
-  const todo=todoList();
-  h+='<div class="sec-h"><h2>בטיפול</h2><span>'+(S.busy.scan?'<span class="spin" aria-hidden="true"></span> '+esc(S.msg.scan||'בודק את המייל'):S.busy.det?'<span class="spin" aria-hidden="true"></span> '+esc(S.busy.det):todo.length?'<span class="num">'+todo.length+'</span>':'')+'</span></div>';
-  h+=todo.length?'<div class="todo">'+todo.map(taskCard).join('')+'</div>':'<div class="calm">אין כרגע מה לטפל.</div>';
-
-  h+='<div class="sec-h"><h2>בתיק</h2><span class="num">'+filed.reduce((a,it)=>a+countOf(it.x),0)+' קבלות</span></div>';
-  h+=filed.length?filedHtml(filed):'<div class="calm">עוד אין קבלות בתקופה. מצלמים בכפתור המצלמה למטה.</div>';
-  const nt=P.photos.filter(x=>x.tax===false).length+P.emails.filter(e=>e.tax===false&&isIncluded(e)).length;
-  if(nt)h+='<button class="calm link-in" data-act="gonotax">'+nt+(nt===1?' קבלה לא מוכרת במס ולא נשלחת':' קבלות לא מוכרות במס ולא נשלחות')+'</button>';
-  if(!vendors().length)h+='<div class="note">עוד אין רשימת קבועות. אפשר להוסיף אותה ב<button class="link-in" data-act="gear">הגדרות</button>.</div>';
-  return h;
-}
-
-/* compact mail row: no checkbox, one toggle button */
-function mlRow(e){
-  const on=isIncluded(e);
-  return '<div class="ml"><button class="tk-who" data-act="openmail" data-id="'+esc(e.id)+'"><b>'+esc(e.name)+'</b><small><span class="num">'+esc(dm(e.date))+'</span>'+(typeof e.amt==='number'?' · <span class="num">'+esc(money(e.amt,e.cur))+'</span>':'')+(e.sub?' · '+esc(e.sub):'')+'</small></button>'+
-    '<button class="ml-tg'+(on?' on':'')+'" data-act="inc" data-id="'+esc(e.id)+'" aria-pressed="'+on+'">'+(on?'בתיק':'לא בתיק')+'</button>'+
-    '<button class="ml-more" data-act="mailmore" data-id="'+esc(e.id)+'" aria-label="עוד אפשרויות ל'+esc(e.name)+'">⋯</button></div>';
-}
-function mailMore(id){
-  const e=S.P.emails.find(x=>x.id===id);if(!e)return;
-  const m=$('modal');
-  m.innerHTML='<div class="box sheet"><div class="sheet-head"><b>'+esc(e.name)+'</b><button class="icon-btn fold" data-act="sheetclose" aria-label="סגור">✕</button></div>'+
-    '<div class="sheet-list"><button class="tb" data-act="viewmail" data-id="'+esc(e.id)+'">הצג את המייל</button>'+
-    '<button class="tb" data-act="annual" data-from="'+esc(e.from)+'">העבר להוצאה שנתית (ללא מע״מ)</button>'+
-    '<button class="tb" data-act="hide" data-from="'+esc(e.from)+'">הסתר את השולח הזה</button></div></div>';
-  m.hidden=false;
-}
-function renderReceipts(){
-  const P=S.P,vs=vendors();let h=pageHead('קבלות');
-  h+=statusNotes();
-  const ph=P.photos,dis=(S.busy.photo||!S.caps.assets);
-  h+='<div class="rc-acts"><button class="tb pri" data-act="shootstart"'+(dis?' disabled':'')+'>'+ICON.cam+'<span>צלם</span></button><label class="tb'+(dis?' is-dis':'')+'" for="fileInput" data-upcat="">'+ICON.up+'<span>העלה קובץ</span></label><button class="tb" data-act="fromlink"'+(dis?' disabled':'')+'>מקישור</button></div>';
-  const failed=ph.filter(x=>!x.drive&&!isLater(x));
+  const dis=(S.busy.photo||!S.caps.assets);
+  h+='<div class="rc-acts"><label class="tb'+(dis?' is-dis':'')+'" for="fileInput" data-upcat="">'+ICON.up+'<span>העלה קובץ</span></label><button class="tb" data-act="fromlink"'+(dis?' disabled':'')+'>הוסף מקישור</button></div>';
+  const failed=P.photos.filter(x=>!x.drive&&!isLater(x));
   if(failed.length&&!S.busy.photo)h+='<div class="soft-note"><span>'+failed.length+(failed.length===1?' קובץ עוד לא נשמר':' קבצים עוד לא נשמרו')+' ב-Drive. הם בטלפון ובתיק.</span><button class="btn link small" data-act="retrydrive" data-id="">שמור עכשיו</button></div>';
   const pages=P.smsPages||[];
   if(pages.length)h+='<div class="pending"><b>'+(pages.length===1?'קבלה מ-SMS לפתוח ידנית':pages.length+' קבלות מ-SMS לפתוח ידנית')+'</b><div class="small muted">הקישור מוביל לדף בלי קובץ. פתח, שמור את הקבלה כ-PDF או צילום מסך, והעלה אותה.</div>'+
     pages.map((x,i)=>'<div class="small"><a href="'+esc(x.url)+'" target="_blank" rel="noopener" dir="ltr">'+esc(x.title||x.url.replace(/^https?:\/\//,'').slice(0,40))+'</a> <button class="btn link small" data-act="smsdel" data-i="'+i+'" aria-label="הסר">✕</button></div>').join('')+'</div>';
+
+  /* in progress: only when there is something to do */
+  const todo=todoList(),busy=S.busy.scan||S.busy.det;
+  if(todo.length||busy){
+    h+='<div class="sec-h"><h2>בטיפול</h2><span>'+(S.busy.scan?'<span class="spin" aria-hidden="true"></span> '+esc(S.msg.scan||'בודק את המייל'):S.busy.det?'<span class="spin" aria-hidden="true"></span> '+esc(S.busy.det):'<span class="num">'+todo.length+'</span>')+'</span></div>';
+    if(todo.length)h+='<div class="todo">'+todo.map(taskCard).join('')+'</div>';
+  }
+
+  /* receipts that came in: always open */
+  h+='<div class="sec-h"><h2>קבלות שנכנסו</h2><span class="num">'+n+' '+(n===1?'קבלה':'קבלות')+'</span></div>';
+  if(filed.length)h+=fsortBar();
+  h+='<div class="flist" id="flist">'+filedBody()+'</div>';
+
+  /* everything else: one folded row each */
+  h+='<div class="folds">';
+  const ph=P.photos;
   if(ph.length){
-    h+='<div class="rc-grid">'+ph.slice().reverse().map(x=>'<div class="rc-th"><button class="rc-open" data-act="viewphoto" data-id="'+esc(x.id)+'" aria-label="פתח '+esc(phTitle(x))+'">'+
+    h+=secOpen('photos','הקבצים שצילמתי והעליתי','<span class="num">'+ph.length+'</span>')+'<div class="rc-grid">'+ph.slice().reverse().map(x=>'<div class="rc-th"><button class="rc-open" data-act="viewphoto" data-id="'+esc(x.id)+'" aria-label="פתח '+esc(phTitle(x))+'">'+
       (x.kind==='pdf'?(THUMB[x.id]?'<img alt="" src="'+THUMB[x.id]+'">':'<span class="pdf" data-pthumb="'+esc(x.id)+'">PDF</span>'):'<img loading="lazy" alt="" src="/_blob/'+esc(x.id)+'">')+
       (x.pages>1?'<b class="pg num">'+x.pages+'</b>':'')+'<i class="'+(x.drive?'ok':x.dErr?'fail':isLater(x)?'mail':'wait')+'">'+(x.drive?'✓':x.dErr?'!':isLater(x)?'@':'…')+'</i></button>'+
       '<button class="rc-edit" data-act="editphoto" data-id="'+esc(x.id)+'" aria-label="ערוך '+esc(phTitle(x))+'">'+ICON.pen+'</button>'+
-      '<div class="rc-cap">'+esc(phTitle(x))+(typeof x.amt==='number'?'<span class="num">'+esc(money(x.amt,x.cur))+'</span>':'')+'</div></div>').join('')+'</div>';
-  }else h+='<div class="calm">עוד אין קבלות בתקופה.</div>';
-
+      '<div class="rc-cap">'+esc(phTitle(x))+(typeof x.amt==='number'?'<span class="num">'+esc(money(x.amt,x.cur))+'</span>':'')+'</div></div>').join('')+'</div></section>';
+  }
+  const vs=vendors();
   /* fixed suppliers */
   if(vs.length){const t=fixedTotals();h+=secOpen('fixed','הקבועות',t.need?'<span class="num">'+t.have+' מתוך '+t.need+'</span>':'')+'<div class="ck-list">'+vs.map(vendorView).map(ckRow).join('')+'</div></section>';}
 
@@ -2530,9 +2555,27 @@ function renderReceipts(){
        (S.yearUrl||S.yearDrive?'<div class="row-btns">'+(S.yearUrl?'<a class="btn" href="'+esc(S.yearUrl)+'" target="_blank" rel="noopener">פתח את המייל השנתי</a>':'')+(S.yearDrive?'<a class="btn" href="'+esc(S.yearDrive)+'" target="_blank" rel="noopener">פתח את התיקייה השנתית</a>':'')+'</div>':'');
     h+='</section>';
   }
+  h+='</div>';
+  if(!vendors().length)h+='<div class="note">עוד אין רשימת קבועות. אפשר להוסיף אותה ב<button class="link-in" data-act="gear">הגדרות</button>.</div>';
   return h;
 }
 
+/* compact mail row: no checkbox, one toggle button */
+function mlRow(e){
+  const on=isIncluded(e);
+  return '<div class="ml"><button class="tk-who" data-act="openmail" data-id="'+esc(e.id)+'"><b>'+esc(e.name)+'</b><small><span class="num">'+esc(dm(e.date))+'</span>'+(typeof e.amt==='number'?' · <span class="num">'+esc(money(e.amt,e.cur))+'</span>':'')+(e.sub?' · '+esc(e.sub):'')+'</small></button>'+
+    '<button class="ml-tg'+(on?' on':'')+'" data-act="inc" data-id="'+esc(e.id)+'" aria-pressed="'+on+'">'+(on?'בתיק':'לא בתיק')+'</button>'+
+    '<button class="ml-more" data-act="mailmore" data-id="'+esc(e.id)+'" aria-label="עוד אפשרויות ל'+esc(e.name)+'">⋯</button></div>';
+}
+function mailMore(id){
+  const e=S.P.emails.find(x=>x.id===id);if(!e)return;
+  const m=$('modal');
+  m.innerHTML='<div class="box sheet"><div class="sheet-head"><b>'+esc(e.name)+'</b><button class="icon-btn fold" data-act="sheetclose" aria-label="סגור">✕</button></div>'+
+    '<div class="sheet-list"><button class="tb" data-act="viewmail" data-id="'+esc(e.id)+'">הצג את המייל</button>'+
+    '<button class="tb" data-act="annual" data-from="'+esc(e.from)+'">העבר להוצאה שנתית (ללא מע״מ)</button>'+
+    '<button class="tb" data-act="hide" data-from="'+esc(e.from)+'">הסתר את השולח הזה</button></div></div>';
+  m.hidden=false;
+}
 /* "is it tax deductible?" popup, one receipt at a time */
 function taxQueue(){return docItems().filter(it=>askTax(it.x));}
 function maybeAskTax(){
@@ -2624,8 +2667,10 @@ function renderSettings(){
 
 function render(){
   if(!TABS.includes(S.tab))S.tab='home';
-  const h=S.tab==='rc'?renderReceipts():S.tab==='sum'?renderSummary():S.tab==='set'?renderSettings():renderHome();
+  const fqa=document.activeElement&&document.activeElement.id==='fq'?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
+  const h=S.tab==='sum'?renderSummary():S.tab==='set'?renderSettings():renderHome();
   $('app').innerHTML=h;
+  if(fqa){const q=$('fq');if(q){q.focus({preventScroll:true});try{q.setSelectionRange(fqa[0],fqa[1]);}catch(_){}}}
   document.querySelectorAll('.tabbar [data-tab]').forEach(b=>{const on=b.dataset.tab===S.tab;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   refreshVendorSheet();
   setTimeout(fillThumbs,0);
@@ -2671,9 +2716,10 @@ document.addEventListener('click',async ev=>{
   else if(a==='shootstart')shootStart();
   else if(a==='fab')shootSheet();
   else if(a==='tab')goTab(b.dataset.tab);
+  else if(a==='fsort'){const k=b.dataset.k;if(S.fsort===k||(!S.fsort&&k==='type'))S.fdir=-(S.fdir||FDIR0[k]);else{S.fsort=k;S.fdir=FDIR0[k];}S.fsort=k;try{localStorage.setItem('yv:fsort',JSON.stringify({k,d:S.fdir}));}catch(_){}render();}
   else if(a==='vsheet')openVendorSheet(b.dataset.id);
-  else if(a==='goextra'){goTab('rc');const el=$('extra');if(el)el.scrollIntoView({block:'start'});}
-  else if(a==='gonotax'){FOLD.notax=false;goTab('rc');const el=$('notax');if(el)el.scrollIntoView({block:'start'});}
+  else if(a==='goextra'){FOLD.extra=false;goTab('home');render();const el=$('extra');if(el)el.scrollIntoView({block:'start'});}
+  else if(a==='gonotax'){FOLD.notax=false;goTab('home');render();const el=$('notax');if(el)el.scrollIntoView({block:'start'});}
   else if(a==='mailin'||a==='notmine'||a==='inc'){
     const e=S.P.emails.find(x=>x.id===b.dataset.id);if(!e)return;
     const on=a==='mailin'?true:a==='notmine'?false:!isIncluded(e);e.inc=on;
@@ -2737,6 +2783,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='delvendor'){const list=readVendorRows();list.splice(+b.dataset.i,1);S.settings.vendors=list;render();}
   else if(a==='savevendors'){S.settings.vendors=readVendorRows();saveSettings();reclassify();S.show.settings=false;render();}
 });
+document.addEventListener('input',ev=>{if(ev.target&&ev.target.id==='fq'){S.fq=ev.target.value;const el=$('flist');if(el)el.innerHTML=filedBody();}});
 document.addEventListener('change',ev=>{
   const t=ev.target;
   if(t.dataset.inc){
@@ -2793,7 +2840,7 @@ render();
   /* shared to the app from an SMS (share_target in the manifest): bring the receipt in the link */
   const shared=(()=>{const q=new URLSearchParams(location.search);return [q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join(' ');})();
   NAV.base=pid(S.p);try{history.replaceState({yv:'base',p:NAV.base},'',shared?location.pathname:undefined);}catch(_){}
-  if(shared){S.tab='rc';render();importLinks(shared);}
+  if(shared){S.tab='home';render();importLinks(shared);}
   else pullInbox();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.ready)setTimeout(pullInbox,800);});
   if(S.caps.sample&&S.P.photos.some(x=>unread(x)))rereadPhotos();
