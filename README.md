@@ -1,6 +1,6 @@
 # יואב
 
-איסוף דו-חודשי של חשבוניות וקבלות לרואה החשבון. כתובת: https://ofirkarl.github.io/yoav/
+איסוף דו-חודשי של חשבוניות וקבלות לרואה החשבון. כתובת: https://yoav.ofiwan.com/ (הכתובת הישנה ofirkarl.github.io/yoav מעבירה אליה; הדומיין ב-Cloudflare, רשומת CNAME yoav → ofirkarl.github.io, DNS only)
 
 ## איך זה בנוי
 
