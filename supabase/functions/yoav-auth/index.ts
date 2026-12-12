@@ -7,7 +7,7 @@
 //   POST { op: 'refresh', rt }    -> { access_token, expires_in } or 401 { error: 'invalid_grant' }
 
 const CLIENT_ID = '252123152123-6t9s10i0tu948u5h83vfg4prp3had4gs.apps.googleusercontent.com';
-const ORIGINS = ['https://ofirkarl.github.io'];
+const ORIGINS = ['https://yoav.ofiwan.com', 'https://ofirkarl.github.io'];
 const SECRET = () => Deno.env.get('GOOGLE_CLIENT_SECRET') || '';
 
 function cors(req: Request) {

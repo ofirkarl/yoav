@@ -5,7 +5,7 @@
 //   GET  ?k=KEY                                                         -> [{ id, body, created_at }] (from the app)
 //   DELETE ?k=KEY&id=ID                                                 -> { ok }   (from the app, once imported)
 
-const ORIGINS = ['https://ofirkarl.github.io'];
+const ORIGINS = ['https://yoav.ofiwan.com', 'https://ofirkarl.github.io'];
 const LINK = /https?:\/\/[^\s/]+\.[^\s]+/i; // any receipt SMS with a link (the phone forwards those with the word קבלה or חשבונית)
 const DB = Deno.env.get('SUPABASE_URL') + '/rest/v1/sms_inbox';
 const SK = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';

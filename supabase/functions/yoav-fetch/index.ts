@@ -6,7 +6,7 @@
 //   POST { url, token } -> { kind:'file', type, b64, url } when the link, or a PDF the page links to, is a document,
 //                          { kind:'page', url, title } when it is a web page with no file to take.
 
-const ORIGINS = ['https://ofirkarl.github.io'];
+const ORIGINS = ['https://yoav.ofiwan.com', 'https://ofirkarl.github.io'];
 const HOSTS = ['wee.ai', 'weezmo.com'];
 const API = 'https://receipts.weezmo.com/api/receipts/';
 const UA = { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36', 'Accept-Language': 'he-IL,he;q=0.9' };
